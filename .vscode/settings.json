@@ -1,0 +1,4 @@
+{
+    "js/ts.experimental.useTsgo": false,
+    "python.defaultInterpreterPath": "${workspaceFolder}/backend/.venv/bin/python"
+}

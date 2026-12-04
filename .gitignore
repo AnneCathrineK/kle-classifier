@@ -1,0 +1,21 @@
+# Python
+__pycache__/
+.venv/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+
+# Node
+node_modules/
+frontend/dist/
+
+# Secrets & local config
+.env
+*.env.local
+
+# Data & models (large / possibly sensitive)
+backend/data/*
+!backend/data/.gitkeep
+*.npy
+# macOS
+.DS_Store
