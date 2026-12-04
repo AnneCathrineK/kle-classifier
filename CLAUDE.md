@@ -4,7 +4,16 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project
 
-KLE classifier: a Vue 3 frontend (`frontend/`) and a FastAPI backend (`backend/`). Both are currently minimal hello-world scaffolds. The planned direction (from the dependencies and an earlier prototype) is suggesting KLE codes for a piece of text, e.g. `02.34.02 Garager, carporte, udhuse`, using `sentence-transformers` embeddings.
+KLE classifier: a Vue 3 frontend (`frontend/`) and a FastAPI backend (`backend/`). Both are currently minimal hello-world scaffolds. The planned direction (from the dependencies and an earlier prototype) is suggesting KLE codes for a piece of text, e.g. `02.34.02 Byggetilladelse`, using `sentence-transformers` embeddings.
+
+## KLE data pipeline
+
+- Source: `https://api.kle-online.dk/resources/kle/emneplan` and `/handlingsfacetter` (XML, one document each). This is a public API: download once and work from local files; never call it from the app or tests.
+- `python -m scripts.build_kle` (from `backend/`) downloads to `data/raw/*.xml` only if missing (`--refresh` to re-download), then writes `data/kle_emneplan.jsonl` and `data/kle_handlingsfacetter.jsonl`. All of `data/` is git-ignored.
+- `app/kle/parser.py` is pure (local file in, dataclasses from `app/kle/models.py` out). Emneplan is flattened to hovedgruppe (`02`) → gruppe (`02.34`) → emne (`02.34.02`) entries with `parent_code` links.
+- Data quirks the parser handles: titles and keywords carry editorial notes in square brackets (`[=Emne]`, `[udgår 2027]`, `[jobcenter-fagsystemsag]`, one unclosed `[=Emne`); one rule strips every bracket note and none are stored. Each code's own title also reappears among its keywords and is dropped. Guidance (`VejledningTekst`) is HTML embedded in the XML.
+- Deliberately simple: KLE is updated yearly, and the owner prefers re-fetching and comparing lists a few times a year over handling edge cases in code. Don't add special handling for individual tags or codes without asking.
+- Tests use the small hand-written XML files in `tests/fixtures/`.
 
 ## How the two halves connect
 
@@ -48,6 +57,11 @@ npm run format               # prettier on src/
 - Linting runs oxlint first, then ESLint with oxlint-covered rules disabled (`eslint-plugin-oxlint`); Prettier formatting is kept out of ESLint.
 - Style: Prettier with no semicolons, single quotes, 100-char lines; 2-space indent.
 - Use relative imports; there is no `@/` path alias.
+
+## Notes / TODO
+
+- **Data-exchange emner may be suggested by mistake.** Groups `15.62` (Dataudveksling - beskæftigelsesområdet) and `00.75` (Dataudveksling) contain emner meant for case systems reporting to Fælleskommunalt Sags- og Dokumentindeks, not for filing by hand. KL tagged them `[jobcenter-fagsystemsag]` / `[fagsystem-emne]`, but the parser strips all tags, so e.g. `15.62.10 Kontanthjælp` now looks like an ordinary emne and can compete with `32.24.04 Hjælp til forsørgelse (kontanthjælp mv.)`. They have no keywords, so they should rarely rank first. If they show up in suggestions, exclude the two groups in the classifier (not in the parser).
+- **Refresh KLE data yearly.** KLE gets a new release about once a year (current: `UdgivelsesDato` 2026-11-01). Re-run `python -m scripts.build_kle --refresh` a couple of times a year and compare with the previous list for added, removed or renamed codes. Codes being phased out (`[udgår YYYY]`, stripped by the parser) disappear in later releases. Note that `--refresh` currently overwrites the previous download, so copy `data/raw/` first if you want to diff.
 
 ## Repo notes
 
