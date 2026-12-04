@@ -1,0 +1,3 @@
+# Paths are relative to this file, so ruff treats `app` as first-party code
+# no matter where it runs from (backend/, repo root, pre-commit, VS Code).
+src = ["."]
