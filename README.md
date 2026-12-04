@@ -16,6 +16,16 @@ uvicorn app.main:app --reload
 
 The backend runs at http://localhost:8000. Try http://localhost:8000/api/hello.
 
+### KLE data
+
+Download and parse the KLE data from [api.kle-online.dk](https://api.kle-online.dk/) (first time only, run from `backend/`):
+
+```sh
+python -m scripts.build_kle
+```
+
+The files are saved in `backend/data/`, which is not committed. Add `--refresh` to download a new KLE release.
+
 ## Frontend
 
 Requires Node 22.18+ or 24.12+.
