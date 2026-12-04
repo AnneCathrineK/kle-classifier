@@ -20,12 +20,12 @@ cd backend
 source .venv/bin/activate
 pip install -r requirements-dev.txt   # runtime deps + pytest, httpx, ruff
 uvicorn app.main:app --reload         # serves on :8000
-pytest                                # tests (none yet; backend/tests/ planned)
-pytest path/to/test_file.py::test_name
+pytest                                # tests in backend/tests/
+pytest tests/test_health.py::test_health
 ruff check . && ruff format .
 ```
 
-`requirements.txt` holds unpinned top-level deps; `requirements.lock.txt` is the pinned set.
+`requirements.txt` holds unpinned top-level deps; `requirements.lock.txt` is the pinned set. `pytest.ini` puts `backend/` on the import path, so tests import the app as `from app.main import app` and use FastAPI's `TestClient`.
 
 ## Frontend (`frontend/`)
 
@@ -50,5 +50,7 @@ npm run format               # prettier on src/
 - Use relative imports; there is no `@/` path alias.
 
 ## Repo notes
+
+- A pre-commit hook (`.pre-commit-config.yaml`) auto-fixes lint and formatting on staged files: ruff check/format for `backend/`, oxlint + eslint for frontend code, prettier for `frontend/src/`. `pre-commit` is installed from `backend/requirements-dev.txt`; run all hooks with `pre-commit run --all-files`. CI (`.github/workflows/ci.yml`) runs the same checks without fixing, plus type-check, tests and build.
 
 - `backend/data/*` and `*.npy` are git-ignored: datasets and embedding files are local only.
