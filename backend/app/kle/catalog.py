@@ -1,12 +1,22 @@
 """Look up KLE codes with their breadcrumb and description, for GET /api/subjects/{code}."""
 
+import json
 from dataclasses import dataclass
 from pathlib import Path
 
-from app.kle.models import KleEntry
+from app.kle.models import Handlingsfacet, KleEntry
 from app.kle.subject_index import load_entries
 
-DEFAULT_EMNEPLAN = Path(__file__).resolve().parents[2] / "data" / "kle_emneplan.jsonl"
+DATA_DIR = Path(__file__).resolve().parents[2] / "data"
+DEFAULT_EMNEPLAN = DATA_DIR / "kle_emneplan.jsonl"
+DEFAULT_HANDLINGSFACETTER = DATA_DIR / "kle_handlingsfacetter.jsonl"
+
+
+def load_handlingsfacetter(
+    path: Path = DEFAULT_HANDLINGSFACETTER,
+) -> list[Handlingsfacet]:
+    with path.open(encoding="utf-8") as f:
+        return [Handlingsfacet(**json.loads(line)) for line in f if line.strip()]
 
 
 @dataclass(frozen=True)

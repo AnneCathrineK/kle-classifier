@@ -31,6 +31,12 @@ KLE classifier: suggests KLE emne codes for a piece of text, e.g. `02.34.02 Bygg
 - `app.retrieval:suggest` is the evaluation entry point (`python -m scripts.evaluate --suggester app.retrieval:suggest`).
 - Tests never load a real model: `tests/fakes.py:fake_embed` (hashed bag of words, normalised) and `tests/conftest.py` fixtures `tiny_index_dir` (3 emner from the sample XML), `retriever`, `catalog`, `client` (injects them via `app.dependency_overrides`, cleared afterwards) and `client_without_data` (for the 503 paths). `TestClient` is used without `with`, so lifespan doesn't run and no real model is loaded.
 
+## LLM step (in progress)
+
+- `app/llm.py`: `LLMClient` protocol (`complete(system, prompt) -> str`), `ClaudeLLM` (Anthropic SDK, default `claude-opus-5-5`, server-side refusal fallback; raises `LLMError` on refusal or `max_tokens`) and `FakeLLM` for tests. `LLMSettings` reads `LLM_ENABLED` (default false) and `LLM_MODEL` from the environment or `backend/.env`; `create_llm()` returns `None` when disabled. Credentials come from `ANTHROPIC_API_KEY` or `ant auth login`.
+- `app/prompts.py`: `build_system(actions)` (instructions, JSON answer format `{code, action, reason}`, all handlingsfacetter; identical for every request) and `build_prompt(text, candidates)` (the text in `<tekst>` tags plus numbered retrieval candidates). Handlingsfacetter load via `app/kle/catalog.py:load_handlingsfacetter`.
+- Tests never call the API: `FakeLLM`, or `ClaudeLLM` with a stubbed `client`.
+
 ## Evaluation
 
 - `python -m scripts.evaluate --suggester module:function [--eval-set path]` (from `backend/`) prints recall@5/10/20, top-1 accuracy per level (hovedgruppe/gruppe/emne, by code prefix) and latency (mean/p50/p95, after one untimed warm-up call).
