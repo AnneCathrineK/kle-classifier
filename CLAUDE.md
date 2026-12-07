@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project
 
-KLE classifier: a Vue 3 frontend (`frontend/`) and a FastAPI backend (`backend/`). Both are currently minimal hello-world scaffolds. The planned direction (from the dependencies and an earlier prototype) is suggesting KLE codes for a piece of text, e.g. `02.34.02 Byggetilladelse`, using `sentence-transformers` embeddings.
+KLE classifier: suggests KLE emne codes for a piece of text, e.g. `02.34.02 Byggetilladelse`, using `sentence-transformers` embeddings. FastAPI backend (`backend/`) serves `POST /api/suggest`; the Vue 3 frontend (`frontend/`) is a search-as-you-type field over it.
 
 ## KLE data pipeline
 
@@ -21,6 +21,16 @@ KLE classifier: a Vue 3 frontend (`frontend/`) and a FastAPI backend (`backend/`
 - `index_info.json` is the source of truth for querying: model name, `query_prefix`/`passage_prefix` (E5 models need `query: ` / `passage: `), dimension, and a hash of the source JSONL to spot a stale index. Don't add a separate config for the model name.
 - Default model `intfloat/multilingual-e5-base` (chosen for Danish quality vs. size). Document building and saving live in `app/kle/subject_index.py` and are tested without a model; only the script loads sentence-transformers.
 
+## Suggestions (retrieval + API)
+
+- `app/retrieval.py`: `Retriever.from_index(dir, embed=None)` loads the three index files and, unless an `embed` function is passed, the model named in `index_info.json`. `search(text, k)` prepends `query_prefix`, embeds, and ranks all emner by dot product (no ANN library; ~2,400 rows). `main_group`/`group` titles come from splitting `hierarchy` on `" > "` (checked at load time to be exactly 3 parts).
+- No expiry filtering: the KLE file only holds valid codes, and yearly refreshes drop expired ones (owner's decision).
+- API layout: `app/main.py` only creates the app, runs the lifespan (loads catalog and retriever into `app.state` once at startup, plus one warm-up search), includes routers and serves `/api/health`. Each feature is an `APIRouter` in `app/api/<feature>.py` (prefix `/api`) with its own request/response models. Endpoints get startup data through `app/api/deps.py` (`RetrieverDep`, `CatalogDep`), which answer 503 with a build hint when the data is missing; never read `app.state` in an endpoint. New feature → new router file + `app.include_router(...)`.
+- `POST /api/suggest` (`app/api/suggest.py`): if `data/index/` is missing the app still starts and the endpoint returns 503. Request `{text, k=5}` (`k` 1–20, blank text → 422); response `{suggestions: [{code, main_group, group, title, score}]}`.
+- `GET /api/subjects/{code}` (`app/api/subjects.py`) → `{code, title, breadcrumb: [{code, title}], description}` for any level (hovedgruppe first, the code itself last; `description` is the guidance text, may be empty). Served by `app/kle/catalog.py:SubjectCatalog`, loaded in lifespan from `data/kle_emneplan.jsonl` (not the index, whose metadata has no separate guidance). Unknown code → 404, missing data → 503. Test fixture `catalog` builds it from the sample XML.
+- `app.retrieval:suggest` is the evaluation entry point (`python -m scripts.evaluate --suggester app.retrieval:suggest`).
+- Tests never load a real model: `tests/fakes.py:fake_embed` (hashed bag of words, normalised) and `tests/conftest.py` fixtures `tiny_index_dir` (3 emner from the sample XML), `retriever`, `catalog`, `client` (injects them via `app.dependency_overrides`, cleared afterwards) and `client_without_data` (for the 503 paths). `TestClient` is used without `with`, so lifespan doesn't run and no real model is loaded.
+
 ## Evaluation
 
 - `python -m scripts.evaluate --suggester module:function [--eval-set path]` (from `backend/`) prints recall@5/10/20, top-1 accuracy per level (hovedgruppe/gruppe/emne, by code prefix) and latency (mean/p50/p95, after one untimed warm-up call).
@@ -30,7 +40,7 @@ KLE classifier: a Vue 3 frontend (`frontend/`) and a FastAPI backend (`backend/`
 ## How the two halves connect
 
 - The Vite dev server (port 5173) proxies every `/api/*` request to the backend at `http://localhost:8000` (`frontend/vite.config.ts`). The frontend should call relative `/api/...` URLs; no CORS setup is needed in development.
-- Therefore all backend routes must live under the `/api` prefix (e.g. `GET /api/hello` in `backend/app/main.py`).
+- Therefore all backend routes must live under the `/api` prefix (routers in `backend/app/api/` set `prefix="/api"`).
 
 ## Backend (`backend/`)
 
@@ -69,6 +79,10 @@ npm run format               # prettier on src/
 - Linting runs oxlint first, then ESLint with oxlint-covered rules disabled (`eslint-plugin-oxlint`); Prettier formatting is kept out of ESLint.
 - Style: Prettier with no semicolons, single quotes, 100-char lines; 2-space indent.
 - Use relative imports; there is no `@/` path alias.
+- UI text is Danish; code, comments and tests are English.
+- Suggestion flow: `components/SuggestField.vue` (combobox; 300 ms debounce, min 3 chars; ArrowUp/Down wrap, Enter selects, Esc closes) → `stores/classification.ts` (Pinia setup store: suggestions, loading, error, `searchedText`, `selected`; aborts the previous request and ignores stale responses) → `api/classifier.ts` (`suggest(text, k, signal)`, turns FastAPI `{detail}` errors into `Error` messages). `SuggestionList.vue`/`SuggestionItem.vue` render the listbox; `types/kle.ts` mirrors the API's snake_case fields.
+- Details panel: the field mirrors its highlighted row (hover or arrow keys) into `classification.previewed`; `App.vue` shows `SubjectDetails.vue` for `previewed ?? selected`. `stores/subjects.ts` caches `getSubject(code)` results per code and shares in-flight requests, so browsing the list fetches each code at most once; failed codes are retried on the next load.
+- Tests mock the API module with `vi.mock('../../api/classifier')`. Component tests fake only `setTimeout`/`clearTimeout` (`vi.useFakeTimers({ toFake: [...] })`), because `flushPromises` needs the real `setImmediate`.
 
 ## Notes / TODO
 
