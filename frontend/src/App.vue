@@ -1,8 +1,13 @@
 <script setup lang="ts">
+import { computed } from 'vue'
+
+import SubjectDetails from './components/SubjectDetails.vue'
 import SuggestField from './components/SuggestField.vue'
 import { useClassificationStore } from './stores/classification'
 
 const store = useClassificationStore()
+// The highlighted suggestion wins while browsing the list; otherwise the chosen one.
+const shown = computed(() => store.previewed ?? store.selected)
 </script>
 
 <template>
@@ -12,6 +17,7 @@ const store = useClassificationStore()
     <p v-if="store.selected" class="selected">
       Valgt: <strong>{{ store.selected.code }}</strong> {{ store.selected.title }}
     </p>
+    <SubjectDetails v-if="shown" :code="shown.code" />
   </main>
 </template>
 

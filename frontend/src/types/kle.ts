@@ -10,3 +10,16 @@ export interface Suggestion {
 export interface SuggestResponse {
   suggestions: Suggestion[]
 }
+
+export interface Crumb {
+  code: string
+  title: string
+}
+
+/** One KLE code with its place in the hierarchy, from GET /api/subjects/{code}. */
+export interface SubjectDetail {
+  code: string
+  title: string
+  breadcrumb: Crumb[] // hovedgruppe first, the code itself last
+  description: string // KL's guidance; plain text with line breaks, may be empty
+}

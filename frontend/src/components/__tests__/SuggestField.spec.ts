@@ -117,6 +117,21 @@ describe('SuggestField', () => {
     expect(useClassificationStore().selected).toEqual(results[0])
   })
 
+  it('previews the highlighted suggestion and clears it when the list closes', async () => {
+    const wrapper = mountField()
+    await search(wrapper, 'byggetilladelse')
+    const store = useClassificationStore()
+
+    await wrapper.findAll('[role="option"]')[1]?.trigger('mouseenter')
+    expect(store.previewed).toEqual(results[1])
+
+    await wrapper.get('input').trigger('keydown', { key: 'ArrowDown' })
+    expect(store.previewed).toEqual(results[0]) // wrapped from the last row
+
+    await wrapper.get('input').trigger('keydown', { key: 'Escape' })
+    expect(store.previewed).toBeNull()
+  })
+
   it('closes the list with Escape', async () => {
     const wrapper = mountField()
     await search(wrapper, 'byggetilladelse')

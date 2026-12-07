@@ -26,6 +26,7 @@ KLE classifier: suggests KLE emne codes for a piece of text, e.g. `02.34.02 Bygg
 - `app/retrieval.py`: `Retriever.from_index(dir, embed=None)` loads the three index files and, unless an `embed` function is passed, the model named in `index_info.json`. `search(text, k)` prepends `query_prefix`, embeds, and ranks all emner by dot product (no ANN library; ~2,400 rows). `main_group`/`group` titles come from splitting `hierarchy` on `" > "` (checked at load time to be exactly 3 parts).
 - No expiry filtering: the KLE file only holds valid codes, and yearly refreshes drop expired ones (owner's decision).
 - `app/main.py` lifespan loads the retriever once at startup plus one warm-up search; if `data/index/` is missing the app still starts and `POST /api/suggest` returns 503. Request `{text, k=5}` (`k` 1–20, blank text → 422); response `{suggestions: [{code, main_group, group, title, score}]}`.
+- `GET /api/subjects/{code}` → `{code, title, breadcrumb: [{code, title}], description}` for any level (hovedgruppe first, the code itself last; `description` is the guidance text, may be empty). Served by `app/kle/catalog.py:SubjectCatalog`, loaded in lifespan from `data/kle_emneplan.jsonl` (not the index, whose metadata has no separate guidance). Unknown code → 404, missing data → 503. Test fixture `catalog` builds it from the sample XML.
 - `app.retrieval:suggest` is the evaluation entry point (`python -m scripts.evaluate --suggester app.retrieval:suggest`).
 - Tests never load a real model: `tests/fakes.py:fake_embed` (hashed bag of words, normalised) and `tests/conftest.py` fixtures `tiny_index_dir` (3 emner from the sample XML), `retriever`, and `client` (sets `app.state.retriever`; `TestClient` is used without `with`, so lifespan doesn't run).
 
@@ -79,6 +80,7 @@ npm run format               # prettier on src/
 - Use relative imports; there is no `@/` path alias.
 - UI text is Danish; code, comments and tests are English.
 - Suggestion flow: `components/SuggestField.vue` (combobox; 300 ms debounce, min 3 chars; ArrowUp/Down wrap, Enter selects, Esc closes) → `stores/classification.ts` (Pinia setup store: suggestions, loading, error, `searchedText`, `selected`; aborts the previous request and ignores stale responses) → `api/classifier.ts` (`suggest(text, k, signal)`, turns FastAPI `{detail}` errors into `Error` messages). `SuggestionList.vue`/`SuggestionItem.vue` render the listbox; `types/kle.ts` mirrors the API's snake_case fields.
+- Details panel: the field mirrors its highlighted row (hover or arrow keys) into `classification.previewed`; `App.vue` shows `SubjectDetails.vue` for `previewed ?? selected`. `stores/subjects.ts` caches `getSubject(code)` results per code and shares in-flight requests, so browsing the list fetches each code at most once; failed codes are retried on the next load.
 - Tests mock the API module with `vi.mock('../../api/classifier')`. Component tests fake only `setTimeout`/`clearTimeout` (`vi.useFakeTimers({ toFake: [...] })`), because `flushPromises` needs the real `setImmediate`.
 
 ## Notes / TODO

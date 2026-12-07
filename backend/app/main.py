@@ -5,6 +5,7 @@ from typing import Annotated
 from fastapi import FastAPI, HTTPException, Request
 from pydantic import BaseModel, Field, StringConstraints
 
+from app.kle.catalog import DEFAULT_EMNEPLAN, SubjectCatalog
 from app.kle.subject_index import INFO_FILE
 from app.retrieval import DEFAULT_INDEX_DIR, Retriever
 
@@ -13,7 +14,17 @@ logger = logging.getLogger(__name__)
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    """Load the embedding model and subject index once, when the server starts."""
+    """Load the KLE data, embedding model and subject index once, when the server starts."""
+    app.state.catalog = None
+    if DEFAULT_EMNEPLAN.exists():
+        app.state.catalog = SubjectCatalog.from_file(DEFAULT_EMNEPLAN)
+    else:
+        logger.warning(
+            "No KLE data at %s; /api/subjects is unavailable. "
+            "Run `python -m scripts.build_kle`.",
+            DEFAULT_EMNEPLAN,
+        )
+
     app.state.retriever = None
     if (DEFAULT_INDEX_DIR / INFO_FILE).exists():
         app.state.retriever = Retriever.from_index(DEFAULT_INDEX_DIR)
@@ -48,6 +59,18 @@ class SuggestResponse(BaseModel):
     suggestions: list[SuggestionOut]
 
 
+class CrumbOut(BaseModel):
+    code: str
+    title: str
+
+
+class SubjectOut(BaseModel):
+    code: str
+    title: str
+    breadcrumb: list[CrumbOut]
+    description: str
+
+
 @app.get("/api/health")
 def health():
     return {"status": "ok"}
@@ -68,3 +91,22 @@ def suggest(body: SuggestRequest, request: Request) -> SuggestResponse:
         )
     results = retriever.search(body.text, body.k)
     return SuggestResponse(suggestions=[SuggestionOut(**vars(s)) for s in results])
+
+
+@app.get("/api/subjects/{code}")
+def subject(code: str, request: Request) -> SubjectOut:
+    catalog: SubjectCatalog | None = getattr(request.app.state, "catalog", None)
+    if catalog is None:
+        raise HTTPException(
+            status_code=503,
+            detail="KLE data not loaded. Run `python -m scripts.build_kle`.",
+        )
+    detail = catalog.get(code)
+    if detail is None:
+        raise HTTPException(status_code=404, detail=f"Ukendt KLE-kode: {code}")
+    return SubjectOut(
+        code=detail.code,
+        title=detail.title,
+        breadcrumb=[CrumbOut(code=c.code, title=c.title) for c in detail.breadcrumb],
+        description=detail.description,
+    )

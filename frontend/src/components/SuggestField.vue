@@ -33,6 +33,9 @@ watch(
   () => (activeIndex.value = -1),
 )
 
+// Share the highlighted suggestion, so its details can be shown next to the field.
+watch(activeIndex, (index) => store.preview(store.suggestions[index] ?? null))
+
 function onInput() {
   clearTimeout(timer)
   activeIndex.value = -1
@@ -68,8 +71,7 @@ function onKeydown(event: KeyboardEvent) {
     case 'Escape':
       if (open.value) {
         event.preventDefault()
-        open.value = false
-        activeIndex.value = -1
+        close()
       }
       break
   }
@@ -80,6 +82,10 @@ function choose(index: number) {
   if (!suggestion) return
   store.select(suggestion)
   emit('select', suggestion)
+  close()
+}
+
+function close() {
   open.value = false
   activeIndex.value = -1
 }
@@ -108,7 +114,7 @@ onBeforeUnmount(() => clearTimeout(timer))
       @input="onInput"
       @keydown="onKeydown"
       @focus="onFocus"
-      @blur="open = false"
+      @blur="close"
     />
 
     <p v-if="store.loading" class="status" role="status">Søger…</p>

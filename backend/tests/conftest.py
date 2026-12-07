@@ -3,6 +3,7 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
+from app.kle.catalog import SubjectCatalog
 from app.kle.parser import parse_emneplan
 from app.kle.subject_index import build_documents, index_info, save_index
 from app.main import app
@@ -37,8 +38,15 @@ def retriever(tiny_index_dir):
 
 
 @pytest.fixture
-def client(retriever):
-    """API client with the tiny index. Lifespan doesn't run, so no real model is loaded."""
+def catalog():
+    return SubjectCatalog(parse_emneplan(FIXTURES / "emneplan_sample.xml"))
+
+
+@pytest.fixture
+def client(retriever, catalog):
+    """API client with the sample data. Lifespan doesn't run, so no real model is loaded."""
     app.state.retriever = retriever
+    app.state.catalog = catalog
     yield TestClient(app)
     app.state.retriever = None
+    app.state.catalog = None
