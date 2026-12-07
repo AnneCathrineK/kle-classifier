@@ -15,6 +15,12 @@ KLE classifier: a Vue 3 frontend (`frontend/`) and a FastAPI backend (`backend/`
 - Deliberately simple: KLE is updated yearly, and the owner prefers re-fetching and comparing lists a few times a year over handling edge cases in code. Don't add special handling for individual tags or codes without asking.
 - Tests use the small hand-written XML files in `tests/fixtures/`.
 
+## Subject index
+
+- `python -m scripts.build_index` (from `backend/`) builds one document per emne (`hierarchy > path > title`, then `Stikord: ...`, then guidance; ordered so the model's 512-token limit cuts guidance first), embeds it and writes `data/index/subject_vecs.npy` (float32, L2-normalised, cosine = dot product), `subject_meta.parquet` (code, title, hierarchy, document; same row order) and `index_info.json`.
+- `index_info.json` is the source of truth for querying: model name, `query_prefix`/`passage_prefix` (E5 models need `query: ` / `passage: `), dimension, and a hash of the source JSONL to spot a stale index. Don't add a separate config for the model name.
+- Default model `intfloat/multilingual-e5-base` (chosen for Danish quality vs. size). Document building and saving live in `app/kle/subject_index.py` and are tested without a model; only the script loads sentence-transformers.
+
 ## Evaluation
 
 - `python -m scripts.evaluate --suggester module:function [--eval-set path]` (from `backend/`) prints recall@5/10/20, top-1 accuracy per level (hovedgruppe/gruppe/emne, by code prefix) and latency (mean/p50/p95, after one untimed warm-up call).

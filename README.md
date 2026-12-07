@@ -26,6 +26,16 @@ python -m scripts.build_kle
 
 The files are saved in `backend/data/`, which is not committed. Add `--refresh` to download a new KLE release.
 
+### Subject index
+
+Embed every KLE emne for search (run from `backend/` after the step above):
+
+```sh
+python -m scripts.build_index
+```
+
+This writes `backend/data/index/` (not committed). The first run downloads the embedding model (`intfloat/multilingual-e5-base`, about 1.1 GB); a build takes a few minutes on a laptop CPU. Rebuild the index whenever the KLE data is refreshed or the model is changed (`--model`).
+
 ### Evaluation
 
 Put a labelled evaluation set in `backend/data/eval_set.csv` (not committed) with the columns `text,code,action`, see `backend/tests/fixtures/eval_set_sample.csv`. Then, from `backend/`:
