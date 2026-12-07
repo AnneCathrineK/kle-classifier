@@ -34,14 +34,27 @@ Embed every KLE emne for search (run from `backend/` after the step above):
 python -m scripts.build_index
 ```
 
-This writes `backend/data/index/` (not committed). The first run downloads the embedding model (`intfloat/multilingual-e5-base`, about 1.1 GB); a build takes a few minutes on a laptop CPU. Rebuild the index whenever the KLE data is refreshed or the model is changed (`--model`).
+This writes `backend/data/index/` (not committed). The first run downloads the embedding model (`intfloat/multilingual-e5-base`, about 1.1 GB); a build takes a few minutes on a laptop CPU. Rebuild the index whenever the KLE data is refreshed or the model is changed (`--model`), then restart the backend.
+
+### Suggestions
+
+With the index built, the backend loads it at startup (about 10 seconds) and suggests KLE emner for a text:
+
+```sh
+curl -X POST http://localhost:8000/api/suggest \
+  -H 'Content-Type: application/json' \
+  -d '{"text": "Ansøgning om byggetilladelse til carport", "k": 5}'
+```
+
+Each suggestion has `code`, `main_group`, `group`, `title` and `score`. Without an index the backend still starts, but `/api/suggest` answers 503.
 
 ### Evaluation
 
 Put a labelled evaluation set in `backend/data/eval_set.csv` (not committed) with the columns `text,code,action`, see `backend/tests/fixtures/eval_set_sample.csv`. Then, from `backend/`:
 
 ```sh
-python -m scripts.evaluate --suggester app.kle.keyword_baseline:suggest
+python -m scripts.evaluate --suggester app.retrieval:suggest           # embedding search
+python -m scripts.evaluate --suggester app.kle.keyword_baseline:suggest  # simple baseline
 ```
 
 ## Frontend

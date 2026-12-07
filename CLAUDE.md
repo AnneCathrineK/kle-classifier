@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project
 
-KLE classifier: a Vue 3 frontend (`frontend/`) and a FastAPI backend (`backend/`). Both are currently minimal hello-world scaffolds. The planned direction (from the dependencies and an earlier prototype) is suggesting KLE codes for a piece of text, e.g. `02.34.02 Byggetilladelse`, using `sentence-transformers` embeddings.
+KLE classifier: suggests KLE emne codes for a piece of text, e.g. `02.34.02 Byggetilladelse`, using `sentence-transformers` embeddings. FastAPI backend (`backend/`) serves `POST /api/suggest`; the Vue 3 frontend (`frontend/`) is still a scaffold.
 
 ## KLE data pipeline
 
@@ -20,6 +20,14 @@ KLE classifier: a Vue 3 frontend (`frontend/`) and a FastAPI backend (`backend/`
 - `python -m scripts.build_index` (from `backend/`) builds one document per emne (`hierarchy > path > title`, then `Stikord: ...`, then guidance; ordered so the model's 512-token limit cuts guidance first), embeds it and writes `data/index/subject_vecs.npy` (float32, L2-normalised, cosine = dot product), `subject_meta.parquet` (code, title, hierarchy, document; same row order) and `index_info.json`.
 - `index_info.json` is the source of truth for querying: model name, `query_prefix`/`passage_prefix` (E5 models need `query: ` / `passage: `), dimension, and a hash of the source JSONL to spot a stale index. Don't add a separate config for the model name.
 - Default model `intfloat/multilingual-e5-base` (chosen for Danish quality vs. size). Document building and saving live in `app/kle/subject_index.py` and are tested without a model; only the script loads sentence-transformers.
+
+## Suggestions (retrieval + API)
+
+- `app/retrieval.py`: `Retriever.from_index(dir, embed=None)` loads the three index files and, unless an `embed` function is passed, the model named in `index_info.json`. `search(text, k)` prepends `query_prefix`, embeds, and ranks all emner by dot product (no ANN library; ~2,400 rows). `main_group`/`group` titles come from splitting `hierarchy` on `" > "` (checked at load time to be exactly 3 parts).
+- No expiry filtering: the KLE file only holds valid codes, and yearly refreshes drop expired ones (owner's decision).
+- `app/main.py` lifespan loads the retriever once at startup plus one warm-up search; if `data/index/` is missing the app still starts and `POST /api/suggest` returns 503. Request `{text, k=5}` (`k` 1–20, blank text → 422); response `{suggestions: [{code, main_group, group, title, score}]}`.
+- `app.retrieval:suggest` is the evaluation entry point (`python -m scripts.evaluate --suggester app.retrieval:suggest`).
+- Tests never load a real model: `tests/fakes.py:fake_embed` (hashed bag of words, normalised) and `tests/conftest.py` fixtures `tiny_index_dir` (3 emner from the sample XML), `retriever`, and `client` (sets `app.state.retriever`; `TestClient` is used without `with`, so lifespan doesn't run).
 
 ## Evaluation
 
