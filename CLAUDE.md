@@ -15,6 +15,12 @@ KLE classifier: a Vue 3 frontend (`frontend/`) and a FastAPI backend (`backend/`
 - Deliberately simple: KLE is updated yearly, and the owner prefers re-fetching and comparing lists a few times a year over handling edge cases in code. Don't add special handling for individual tags or codes without asking.
 - Tests use the small hand-written XML files in `tests/fixtures/`.
 
+## Evaluation
+
+- `python -m scripts.evaluate --suggester module:function [--eval-set path]` (from `backend/`) prints recall@5/10/20, top-1 accuracy per level (hovedgruppe/gruppe/emne, by code prefix) and latency (mean/p50/p95, after one untimed warm-up call).
+- A suggester is any `suggest(text: str, k: int) -> list[str]` returning emne codes, best first. `app/kle/keyword_baseline.py` is a word-overlap baseline that real models should beat.
+- Eval set: `data/eval_set.csv` (git-ignored, real data never committed) with columns `text,code,action`; `code` must be an emne (`NN.NN.NN`), `action` is a handlingsfacet like `G01` or empty. `action` is validated but not scored yet, since suggesters only return emne codes. Format example: `tests/fixtures/eval_set_sample.csv`.
+
 ## How the two halves connect
 
 - The Vite dev server (port 5173) proxies every `/api/*` request to the backend at `http://localhost:8000` (`frontend/vite.config.ts`). The frontend should call relative `/api/...` URLs; no CORS setup is needed in development.
