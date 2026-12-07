@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Small excerpt in the format of https://api.kle-online.dk/resources/kle/emneplan -->
+<KLE-Emneplan>
+   <UdgivelsesDato>2026-11-01</UdgivelsesDato>
+   <Hovedgruppe>
+      <HovedgruppeNr>02</HovedgruppeNr>
+      <HovedgruppeTitel>Byggeri</HovedgruppeTitel>
+      <HovedgruppeVejledning>
+         <VejledningTekst><p>Første afsnit.</p><p>Andet afsnit med <b>fed</b> tekst.</p>
+<ul>
+<li>Punkt et</li>
+<li>Punkt to</li>
+</ul></VejledningTekst>
+      </HovedgruppeVejledning>
+      <HovedgruppeStikord>
+         <Orden>1</Orden>
+         <Tekst>Byggeri [=Hovedgruppe]</Tekst>
+      </HovedgruppeStikord>
+      <Gruppe>
+         <GruppeNr>02.34</GruppeNr>
+         <GruppeTitel>Byggesagsbehandling</GruppeTitel>
+         <GruppeStikord>
+            <Orden>1</Orden>
+            <Tekst>Byggesagsbehandling [=Gruppe]</Tekst>
+         </GruppeStikord>
+         <Emne>
+            <EmneNr>02.34.00</EmneNr>
+            <EmneTitel>Byggesagsbehandling i almindelighed</EmneTitel>
+            <EmneStikord>
+               <Orden>1</Orden>
+               <Tekst>Byggesagsbehandling i almindelighed [=Emne</Tekst>
+            </EmneStikord>
+         </Emne>
+         <Emne>
+            <EmneNr>02.34.09</EmneNr>
+            <EmneTitel>Byggeanmeldelse [udgår 2027]</EmneTitel>
+            <EmneStikord>
+               <Orden>1</Orden>
+               <Tekst>Byggeanmeldelse [=Emne] [udgår 2027]</Tekst>
+            </EmneStikord>
+         </Emne>
+         <Emne>
+            <EmneNr>02.34.02</EmneNr>
+            <EmneTitel>Byggetilladelse</EmneTitel>
+            <EmneVejledning>
+               <VejledningTekst><p>Emnet dækker sager om byggetilladelse.</p></VejledningTekst>
+            </EmneVejledning>
+            <EmneStikord>
+               <Orden>2</Orden>
+               <Tekst>Sommerhuse, byggetilladelse</Tekst>
+            </EmneStikord>
+            <EmneStikord>
+               <Orden>1</Orden>
+               <Tekst>Ansøgning om byggetilladelse</Tekst>
+            </EmneStikord>
+            <EmneStikord>
+               <Orden>3</Orden>
+               <Tekst>Byggetilladelse [=Emne]</Tekst>
+            </EmneStikord>
+            <EmneStikord>
+               <Orden>4</Orden>
+               <Tekst>Ansøgning om byggetilladelse</Tekst>
+            </EmneStikord>
+            <EmneOgHandlingsfacetStikord>
+               <Orden>1</Orden>
+               <Tekst>Byggetilladelse, konkret</Tekst>
+               <HandlingsfacetNr>G01</HandlingsfacetNr>
+            </EmneOgHandlingsfacetStikord>
+         </Emne>
+      </Gruppe>
+   </Hovedgruppe>
+</KLE-Emneplan>

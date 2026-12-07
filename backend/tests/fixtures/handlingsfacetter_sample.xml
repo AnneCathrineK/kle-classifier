@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Small excerpt in the format of https://api.kle-online.dk/resources/kle/handlingsfacetter -->
+<KLE-Handlingsfacetter>
+   <UdgivelsesDato>2026-11-01</UdgivelsesDato>
+   <HandlingsfacetKategori>
+      <HandlingsfacetKategoriNr>G</HandlingsfacetKategoriNr>
+      <HandlingsfacetKategoriTitel>Generelle sager</HandlingsfacetKategoriTitel>
+      <Handlingsfacet>
+         <HandlingsfacetNr>G01</HandlingsfacetNr>
+         <HandlingsfacetTitel>Generelle sager</HandlingsfacetTitel>
+         <HandlingsfacetVejledning>
+            <VejledningTekst><p>Bruges til konkrete sager.</p></VejledningTekst>
+         </HandlingsfacetVejledning>
+         <HandlingsfacetStikord>
+            <Orden>1</Orden>
+            <Tekst>Generelle sager [=Facet]</Tekst>
+         </HandlingsfacetStikord>
+         <HandlingsfacetStikord>
+            <Orden>2</Orden>
+            <Tekst>Konkrete sager</Tekst>
+         </HandlingsfacetStikord>
+      </Handlingsfacet>
+   </HandlingsfacetKategori>
+</KLE-Handlingsfacetter>
