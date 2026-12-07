@@ -14,7 +14,7 @@ pip install -r requirements.txt   # first time only
 uvicorn app.main:app --reload
 ```
 
-The backend runs at http://localhost:8000. Try http://localhost:8000/api/hello.
+The backend runs at http://localhost:8000. Check it with http://localhost:8000/api/health.
 
 ### KLE data
 

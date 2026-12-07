@@ -3,6 +3,7 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
+from app.api.deps import get_catalog, get_retriever
 from app.kle.catalog import SubjectCatalog
 from app.kle.parser import parse_emneplan
 from app.kle.subject_index import build_documents, index_info, save_index
@@ -45,8 +46,16 @@ def catalog():
 @pytest.fixture
 def client(retriever, catalog):
     """API client with the sample data. Lifespan doesn't run, so no real model is loaded."""
-    app.state.retriever = retriever
-    app.state.catalog = catalog
+    app.dependency_overrides[get_retriever] = lambda: retriever
+    app.dependency_overrides[get_catalog] = lambda: catalog
     yield TestClient(app)
+    app.dependency_overrides.clear()
+
+
+@pytest.fixture
+def client_without_data():
+    """API client as if the server started without KLE data or an index."""
     app.state.retriever = None
     app.state.catalog = None
+    yield TestClient(app)
+    del app.state.retriever, app.state.catalog

@@ -25,10 +25,11 @@ KLE classifier: suggests KLE emne codes for a piece of text, e.g. `02.34.02 Bygg
 
 - `app/retrieval.py`: `Retriever.from_index(dir, embed=None)` loads the three index files and, unless an `embed` function is passed, the model named in `index_info.json`. `search(text, k)` prepends `query_prefix`, embeds, and ranks all emner by dot product (no ANN library; ~2,400 rows). `main_group`/`group` titles come from splitting `hierarchy` on `" > "` (checked at load time to be exactly 3 parts).
 - No expiry filtering: the KLE file only holds valid codes, and yearly refreshes drop expired ones (owner's decision).
-- `app/main.py` lifespan loads the retriever once at startup plus one warm-up search; if `data/index/` is missing the app still starts and `POST /api/suggest` returns 503. Request `{text, k=5}` (`k` 1–20, blank text → 422); response `{suggestions: [{code, main_group, group, title, score}]}`.
-- `GET /api/subjects/{code}` → `{code, title, breadcrumb: [{code, title}], description}` for any level (hovedgruppe first, the code itself last; `description` is the guidance text, may be empty). Served by `app/kle/catalog.py:SubjectCatalog`, loaded in lifespan from `data/kle_emneplan.jsonl` (not the index, whose metadata has no separate guidance). Unknown code → 404, missing data → 503. Test fixture `catalog` builds it from the sample XML.
+- API layout: `app/main.py` only creates the app, runs the lifespan (loads catalog and retriever into `app.state` once at startup, plus one warm-up search), includes routers and serves `/api/health`. Each feature is an `APIRouter` in `app/api/<feature>.py` (prefix `/api`) with its own request/response models. Endpoints get startup data through `app/api/deps.py` (`RetrieverDep`, `CatalogDep`), which answer 503 with a build hint when the data is missing; never read `app.state` in an endpoint. New feature → new router file + `app.include_router(...)`.
+- `POST /api/suggest` (`app/api/suggest.py`): if `data/index/` is missing the app still starts and the endpoint returns 503. Request `{text, k=5}` (`k` 1–20, blank text → 422); response `{suggestions: [{code, main_group, group, title, score}]}`.
+- `GET /api/subjects/{code}` (`app/api/subjects.py`) → `{code, title, breadcrumb: [{code, title}], description}` for any level (hovedgruppe first, the code itself last; `description` is the guidance text, may be empty). Served by `app/kle/catalog.py:SubjectCatalog`, loaded in lifespan from `data/kle_emneplan.jsonl` (not the index, whose metadata has no separate guidance). Unknown code → 404, missing data → 503. Test fixture `catalog` builds it from the sample XML.
 - `app.retrieval:suggest` is the evaluation entry point (`python -m scripts.evaluate --suggester app.retrieval:suggest`).
-- Tests never load a real model: `tests/fakes.py:fake_embed` (hashed bag of words, normalised) and `tests/conftest.py` fixtures `tiny_index_dir` (3 emner from the sample XML), `retriever`, and `client` (sets `app.state.retriever`; `TestClient` is used without `with`, so lifespan doesn't run).
+- Tests never load a real model: `tests/fakes.py:fake_embed` (hashed bag of words, normalised) and `tests/conftest.py` fixtures `tiny_index_dir` (3 emner from the sample XML), `retriever`, `catalog`, `client` (injects them via `app.dependency_overrides`, cleared afterwards) and `client_without_data` (for the 503 paths). `TestClient` is used without `with`, so lifespan doesn't run and no real model is loaded.
 
 ## Evaluation
 
@@ -39,7 +40,7 @@ KLE classifier: suggests KLE emne codes for a piece of text, e.g. `02.34.02 Bygg
 ## How the two halves connect
 
 - The Vite dev server (port 5173) proxies every `/api/*` request to the backend at `http://localhost:8000` (`frontend/vite.config.ts`). The frontend should call relative `/api/...` URLs; no CORS setup is needed in development.
-- Therefore all backend routes must live under the `/api` prefix (e.g. `GET /api/hello` in `backend/app/main.py`).
+- Therefore all backend routes must live under the `/api` prefix (routers in `backend/app/api/` set `prefix="/api"`).
 
 ## Backend (`backend/`)
 

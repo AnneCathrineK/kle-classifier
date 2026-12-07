@@ -1,7 +1,4 @@
 import pytest
-from fastapi.testclient import TestClient
-
-from app.main import app
 
 
 def test_suggest_returns_ranked_suggestions(client):
@@ -43,9 +40,8 @@ def test_suggest_rejects_invalid_input(client, body):
     assert client.post("/api/suggest", json=body).status_code == 422
 
 
-def test_suggest_without_index_returns_503():
-    app.state.retriever = None
-    response = TestClient(app).post("/api/suggest", json={"text": "byggeri"})
+def test_suggest_without_index_returns_503(client_without_data):
+    response = client_without_data.post("/api/suggest", json={"text": "byggeri"})
 
     assert response.status_code == 503
     assert "build_index" in response.json()["detail"]

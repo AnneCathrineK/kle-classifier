@@ -1,7 +1,4 @@
-from fastapi.testclient import TestClient
-
 from app.kle.catalog import Crumb
-from app.main import app
 
 
 def test_catalog_builds_breadcrumb_from_parents(catalog):
@@ -52,9 +49,8 @@ def test_unknown_subject_returns_404(client):
     assert "99.99.99" in response.json()["detail"]
 
 
-def test_subjects_without_data_returns_503():
-    app.state.catalog = None
-    response = TestClient(app).get("/api/subjects/02.34.02")
+def test_subjects_without_data_returns_503(client_without_data):
+    response = client_without_data.get("/api/subjects/02.34.02")
 
     assert response.status_code == 503
     assert "build_kle" in response.json()["detail"]
