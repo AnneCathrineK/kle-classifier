@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project
 
-KLE classifier: suggests KLE emne codes for a piece of text, e.g. `02.34.02 Byggetilladelse`, using `sentence-transformers` embeddings. FastAPI backend (`backend/`) serves `POST /api/suggest`; the Vue 3 frontend (`frontend/`) is still a scaffold.
+KLE classifier: suggests KLE emne codes for a piece of text, e.g. `02.34.02 Byggetilladelse`, using `sentence-transformers` embeddings. FastAPI backend (`backend/`) serves `POST /api/suggest`; the Vue 3 frontend (`frontend/`) is a search-as-you-type field over it.
 
 ## KLE data pipeline
 
@@ -77,6 +77,9 @@ npm run format               # prettier on src/
 - Linting runs oxlint first, then ESLint with oxlint-covered rules disabled (`eslint-plugin-oxlint`); Prettier formatting is kept out of ESLint.
 - Style: Prettier with no semicolons, single quotes, 100-char lines; 2-space indent.
 - Use relative imports; there is no `@/` path alias.
+- UI text is Danish; code, comments and tests are English.
+- Suggestion flow: `components/SuggestField.vue` (combobox; 300 ms debounce, min 3 chars; ArrowUp/Down wrap, Enter selects, Esc closes) → `stores/classification.ts` (Pinia setup store: suggestions, loading, error, `searchedText`, `selected`; aborts the previous request and ignores stale responses) → `api/classifier.ts` (`suggest(text, k, signal)`, turns FastAPI `{detail}` errors into `Error` messages). `SuggestionList.vue`/`SuggestionItem.vue` render the listbox; `types/kle.ts` mirrors the API's snake_case fields.
+- Tests mock the API module with `vi.mock('../../api/classifier')`. Component tests fake only `setTimeout`/`clearTimeout` (`vi.useFakeTimers({ toFake: [...] })`), because `flushPromises` needs the real `setImmediate`.
 
 ## Notes / TODO
 
