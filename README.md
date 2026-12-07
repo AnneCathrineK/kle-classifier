@@ -26,6 +26,14 @@ python -m scripts.build_kle
 
 The files are saved in `backend/data/`, which is not committed. Add `--refresh` to download a new KLE release.
 
+### Evaluation
+
+Put a labelled evaluation set in `backend/data/eval_set.csv` (not committed) with the columns `text,code,action`, see `backend/tests/fixtures/eval_set_sample.csv`. Then, from `backend/`:
+
+```sh
+python -m scripts.evaluate --suggester app.kle.keyword_baseline:suggest
+```
+
 ## Frontend
 
 Requires Node 22.18+ or 24.12+.
