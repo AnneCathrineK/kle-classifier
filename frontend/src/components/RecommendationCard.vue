@@ -1,0 +1,145 @@
+<script setup lang="ts">
+import { computed } from 'vue'
+
+import { useClassificationStore } from '../stores/classification'
+import { useRecommendationStore } from '../stores/recommendation'
+
+const CONFIDENCE_LABELS = {
+  high: 'Høj sikkerhed',
+  medium: 'Middel sikkerhed',
+  low: 'Lav sikkerhed',
+}
+
+const recommendation = useRecommendationStore()
+const classification = useClassificationStore()
+
+const result = computed(() => recommendation.result)
+const isLow = computed(() => result.value?.confidence === 'low')
+</script>
+
+<template>
+  <section class="card" :class="{ low: isLow }" aria-live="polite">
+    <p v-if="recommendation.loading" class="status" role="status">Finder det bedste forslag…</p>
+    <p v-else-if="recommendation.error" class="error" role="alert">{{ recommendation.error }}</p>
+
+    <template v-else-if="result">
+      <header>
+        <h2>Anbefalet KLE-emne</h2>
+        <span class="confidence">{{ CONFIDENCE_LABELS[result.confidence] }}</span>
+      </header>
+
+      <p v-if="isLow" class="warning" role="note">
+        <template v-if="result.source === 'search'">
+          Sprogmodellen gav ikke et svar, så dette er bare det bedste søgeresultat.
+        </template>
+        <template v-else>Forslaget er usikkert.</template>
+        Kontrollér koden, eller vælg et af alternativerne.
+      </p>
+
+      <div class="choice">
+        <div>
+          <strong>{{ result.code }}</strong> {{ result.title }}
+          <span v-if="result.action" class="action">Handlingsfacet {{ result.action }}</span>
+        </div>
+        <button type="button" @click="classification.select(result)">Vælg</button>
+      </div>
+      <p v-if="result.source === 'llm'" class="reason">{{ result.reason }}</p>
+
+      <template v-if="result.alternatives.length">
+        <h3>Alternativer</h3>
+        <ul class="alternatives">
+          <li v-for="alt in result.alternatives" :key="alt.code">
+            <span
+              ><strong>{{ alt.code }}</strong> {{ alt.title }}</span
+            >
+            <button type="button" @click="classification.select(alt)">Vælg</button>
+          </li>
+        </ul>
+      </template>
+    </template>
+  </section>
+</template>
+
+<style scoped>
+.card {
+  margin-top: 1rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid #ccc;
+  border-radius: 6px;
+}
+
+.card.low {
+  border-color: #d08700;
+  background: #fff8e6;
+}
+
+header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+h2 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+h3 {
+  margin: 1rem 0 0.25rem;
+  font-size: 0.9rem;
+  color: #555;
+}
+
+.confidence {
+  font-size: 0.85rem;
+  color: #555;
+}
+
+.warning {
+  margin: 0.5rem 0;
+  color: #7a4f00;
+}
+
+.choice,
+.alternatives li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.choice {
+  margin-top: 0.5rem;
+}
+
+.action {
+  display: block;
+  font-size: 0.85rem;
+  color: #555;
+}
+
+.reason {
+  margin: 0.5rem 0 0;
+}
+
+.alternatives {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.alternatives li {
+  padding: 0.25rem 0;
+}
+
+.status {
+  margin: 0;
+  color: #555;
+}
+
+.error {
+  margin: 0;
+  color: #b00020;
+}
+</style>

@@ -48,6 +48,17 @@ curl -X POST http://localhost:8000/api/suggest \
 
 Each suggestion has `code`, `main_group`, `group`, `title` and `score`. Without an index the backend still starts, but `/api/suggest` answers 503.
 
+### Classification
+
+`POST /api/classify` (same body as `/api/suggest`) returns one emne with a handlingsfacet, a confidence, a reason and the other candidates as `alternatives`. Claude picks among the search results when enabled in `backend/.env`:
+
+```sh
+LLM_ENABLED=true
+LLM_TIMEOUT=10          # seconds; after that the top search result is returned
+```
+
+Sign in with `ant auth login` (or set `ANTHROPIC_API_KEY`). Without the LLM, or when it is slow or fails, the answer is the top search result with `"source": "search"`.
+
 ### Evaluation
 
 Put a labelled evaluation set in `backend/data/eval_set.csv` (not committed) with the columns `text,code,action`, see `backend/tests/fixtures/eval_set_sample.csv`. Then, from `backend/`:

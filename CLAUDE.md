@@ -31,6 +31,14 @@ KLE classifier: suggests KLE emne codes for a piece of text, e.g. `02.34.02 Bygg
 - `app.retrieval:suggest` is the evaluation entry point (`python -m scripts.evaluate --suggester app.retrieval:suggest`).
 - Tests never load a real model: `tests/fakes.py:fake_embed` (hashed bag of words, normalised) and `tests/conftest.py` fixtures `tiny_index_dir` (3 emner from the sample XML), `retriever`, `catalog`, `client` (injects them via `app.dependency_overrides`, cleared afterwards) and `client_without_data` (for the 503 paths). `TestClient` is used without `with`, so lifespan doesn't run and no real model is loaded.
 
+## LLM step (in progress)
+
+- `app/llm.py`: `LLMClient` protocol (`complete(system, prompt) -> str`), `ClaudeLLM` (Anthropic SDK, default `claude-opus-5-5`, server-side refusal fallback; raises `LLMError` on refusal or `max_tokens`) and `FakeLLM` for tests. `LLMSettings` reads `LLM_ENABLED` (default false) and `LLM_MODEL` from the environment or `backend/.env`; `create_llm()` returns `None` when disabled. Credentials come from `ANTHROPIC_API_KEY` or `ant auth login`.
+- `app/prompts.py`: `build_system(actions)` (instructions, JSON answer format `{code, action, reason}`, all handlingsfacetter; identical for every request) and `build_prompt(text, candidates)` (the text in `<tekst>` tags plus numbered retrieval candidates). Handlingsfacetter load via `app/kle/catalog.py:load_handlingsfacetter`.
+- `app/classify.py:classify(text, retriever, llm, actions, k, timeout)` → `Classification{code, title, action, confidence (high/medium/low), reason, source ("llm"/"search"), alternatives}`. The LLM call runs in a thread pool with a hard `LLM_TIMEOUT` (default 10 s); the SDK also gets that timeout and `max_retries=0`. The answer is trusted only if `code` is a candidate; an unknown `action` becomes `null`. Disabled, slow, failing or invalid LLM → top search result with `confidence: "low"`, `source: "search"`.
+- `POST /api/classify` (`app/api/classify.py`): request `{text, k=5}` like `/api/suggest`; alternatives use `SuggestionOut`. Deps `LLMDep` (may be `None`), `LLMSettingsDep`, `ActionsDep` (empty list if data missing); only a missing index gives 503.
+- Tests never call the API: `FakeLLM`, or `ClaudeLLM` with a stubbed `client`.
+
 ## Evaluation
 
 - `python -m scripts.evaluate --suggester module:function [--eval-set path]` (from `backend/`) prints recall@5/10/20, top-1 accuracy per level (hovedgruppe/gruppe/emne, by code prefix) and latency (mean/p50/p95, after one untimed warm-up call).
@@ -82,6 +90,7 @@ npm run format               # prettier on src/
 - UI text is Danish; code, comments and tests are English.
 - Suggestion flow: `components/SuggestField.vue` (combobox; 300 ms debounce, min 3 chars; ArrowUp/Down wrap, Enter selects, Esc closes) → `stores/classification.ts` (Pinia setup store: suggestions, loading, error, `searchedText`, `selected`; aborts the previous request and ignores stale responses) → `api/classifier.ts` (`suggest(text, k, signal)`, turns FastAPI `{detail}` errors into `Error` messages). `SuggestionList.vue`/`SuggestionItem.vue` render the listbox; `types/kle.ts` mirrors the API's snake_case fields.
 - Details panel: the field mirrors its highlighted row (hover or arrow keys) into `classification.previewed`; `App.vue` shows `SubjectDetails.vue` for `previewed ?? selected`. `stores/subjects.ts` caches `getSubject(code)` results per code and shares in-flight requests, so browsing the list fetches each code at most once; failed codes are retried on the next load.
+- Recommendation: the field's "Foreslå" button (or Enter with no highlighted row) → `stores/recommendation.ts` (`recommend(text)`, aborts the previous request; cleared when the text changes) → `api/classifier.ts:classify`. `RecommendationCard.vue` shows code, handlingsfacet, confidence, reason and alternatives; `confidence: "low"` gets a warning style, with its own text when `source` is `"search"` (LLM gave no answer). "Vælg" puts the code into `classification.selected` (type `SubjectRef`), so the details panel shows it.
 - Tests mock the API module with `vi.mock('../../api/classifier')`. Component tests fake only `setTimeout`/`clearTimeout` (`vi.useFakeTimers({ toFake: [...] })`), because `flushPromises` needs the real `setImmediate`.
 
 ## Notes / TODO
