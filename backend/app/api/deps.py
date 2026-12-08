@@ -9,6 +9,8 @@ from typing import Annotated
 from fastapi import Depends, HTTPException, Request
 
 from app.kle.catalog import SubjectCatalog
+from app.kle.models import Handlingsfacet
+from app.llm import LLMClient, LLMSettings
 from app.retrieval import Retriever
 
 
@@ -32,5 +34,22 @@ def get_catalog(request: Request) -> SubjectCatalog:
     return catalog
 
 
+def get_llm(request: Request) -> LLMClient | None:
+    """None when LLM_ENABLED is off; /api/classify then falls back to search."""
+    return getattr(request.app.state, "llm", None)
+
+
+def get_llm_settings(request: Request) -> LLMSettings:
+    return getattr(request.app.state, "llm_settings", None) or LLMSettings()
+
+
+def get_actions(request: Request) -> list[Handlingsfacet]:
+    """The handlingsfacetter, or an empty list if the KLE data isn't built."""
+    return getattr(request.app.state, "actions", None) or []
+
+
 RetrieverDep = Annotated[Retriever, Depends(get_retriever)]
 CatalogDep = Annotated[SubjectCatalog, Depends(get_catalog)]
+LLMDep = Annotated[LLMClient | None, Depends(get_llm)]
+LLMSettingsDep = Annotated[LLMSettings, Depends(get_llm_settings)]
+ActionsDep = Annotated[list[Handlingsfacet], Depends(get_actions)]

@@ -18,8 +18,11 @@ Choose the emne only from the candidates. Choose the handlingsfacet only from th
 below, or null if none fits.
 
 Answer with JSON only, in this form:
-{{"code": "<emne code>", "action": "<handlingsfacet code or null>", "reason": "<one short \
-sentence in Danish>"}}
+{{"code": "<emne code>", "action": "<handlingsfacet code or null>", "confidence": \
+"<high, medium or low>", "reason": "<one short sentence in Danish>"}}
+
+Use "high" when one candidate clearly fits, "medium" when another candidate could also \
+fit, and "low" when none fits well.
 
 Handlingsfacetter:
 {actions}"""

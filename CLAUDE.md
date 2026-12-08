@@ -35,6 +35,8 @@ KLE classifier: suggests KLE emne codes for a piece of text, e.g. `02.34.02 Bygg
 
 - `app/llm.py`: `LLMClient` protocol (`complete(system, prompt) -> str`), `ClaudeLLM` (Anthropic SDK, default `claude-opus-5-5`, server-side refusal fallback; raises `LLMError` on refusal or `max_tokens`) and `FakeLLM` for tests. `LLMSettings` reads `LLM_ENABLED` (default false) and `LLM_MODEL` from the environment or `backend/.env`; `create_llm()` returns `None` when disabled. Credentials come from `ANTHROPIC_API_KEY` or `ant auth login`.
 - `app/prompts.py`: `build_system(actions)` (instructions, JSON answer format `{code, action, reason}`, all handlingsfacetter; identical for every request) and `build_prompt(text, candidates)` (the text in `<tekst>` tags plus numbered retrieval candidates). Handlingsfacetter load via `app/kle/catalog.py:load_handlingsfacetter`.
+- `app/classify.py:classify(text, retriever, llm, actions, k, timeout)` → `Classification{code, title, action, confidence (high/medium/low), reason, source ("llm"/"search"), alternatives}`. The LLM call runs in a thread pool with a hard `LLM_TIMEOUT` (default 10 s); the SDK also gets that timeout and `max_retries=0`. The answer is trusted only if `code` is a candidate; an unknown `action` becomes `null`. Disabled, slow, failing or invalid LLM → top search result with `confidence: "low"`, `source: "search"`.
+- `POST /api/classify` (`app/api/classify.py`): request `{text, k=5}` like `/api/suggest`; alternatives use `SuggestionOut`. Deps `LLMDep` (may be `None`), `LLMSettingsDep`, `ActionsDep` (empty list if data missing); only a missing index gives 503.
 - Tests never call the API: `FakeLLM`, or `ClaudeLLM` with a stubbed `client`.
 
 ## Evaluation
