@@ -2,7 +2,7 @@ import { defineStore } from 'pinia'
 import { ref } from 'vue'
 
 import { suggest } from '../api/classifier'
-import type { Suggestion } from '../types/kle'
+import type { SubjectRef, Suggestion } from '../types/kle'
 
 export const SUGGESTION_COUNT = 5
 
@@ -12,7 +12,7 @@ export const useClassificationStore = defineStore('classification', () => {
   const error = ref<string | null>(null)
   /** Text of the last search that finished; tells "no results yet" from "no matches". */
   const searchedText = ref<string | null>(null)
-  const selected = ref<Suggestion | null>(null)
+  const selected = ref<SubjectRef | null>(null)
   /** The suggestion currently highlighted in the list (mouse or arrow keys), if any. */
   const previewed = ref<Suggestion | null>(null)
 
@@ -53,8 +53,8 @@ export const useClassificationStore = defineStore('classification', () => {
     previewed.value = null
   }
 
-  function select(suggestion: Suggestion) {
-    selected.value = suggestion
+  function select(subject: SubjectRef) {
+    selected.value = subject
   }
 
   function preview(suggestion: Suggestion | null) {

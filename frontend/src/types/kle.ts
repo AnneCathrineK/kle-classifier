@@ -23,3 +23,17 @@ export interface SubjectDetail {
   breadcrumb: Crumb[] // hovedgruppe first, the code itself last
   description: string // KL's guidance; plain text with line breaks, may be empty
 }
+
+/** A KLE code with its title; enough to select it and show its details. */
+export type SubjectRef = Pick<Suggestion, 'code' | 'title'>
+
+/** The recommended emne for a text, from POST /api/classify. */
+export interface Classification {
+  code: string
+  title: string
+  action: string | null // handlingsfacet code, e.g. "G01"
+  confidence: 'high' | 'medium' | 'low'
+  reason: string // short explanation in Danish
+  source: 'llm' | 'search' // "search": the LLM gave no answer, this is the top search result
+  alternatives: Suggestion[] // the other candidates, best first
+}

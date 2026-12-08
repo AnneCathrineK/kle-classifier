@@ -2,8 +2,9 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { suggest } from '../../api/classifier'
+import { classify, suggest } from '../../api/classifier'
 import { useClassificationStore } from '../../stores/classification'
+import { useRecommendationStore } from '../../stores/recommendation'
 import type { Suggestion } from '../../types/kle'
 import SuggestField from '../SuggestField.vue'
 
@@ -167,5 +168,38 @@ describe('SuggestField', () => {
     await search(wrapper, 'xyzxyz')
 
     expect(wrapper.text()).toContain('Ingen forslag')
+  })
+
+  it('asks for a recommendation with the Foreslå button', async () => {
+    const wrapper = mountField()
+    const button = wrapper.get('button')
+    expect(button.text()).toBe('Foreslå')
+    expect(button.attributes('disabled')).toBeDefined()
+
+    await wrapper.get('input').setValue('  carport  ')
+    await button.trigger('click')
+
+    expect(classify).toHaveBeenCalledWith('carport', expect.any(AbortSignal))
+  })
+
+  it('asks for a recommendation with Enter when no suggestion is highlighted', async () => {
+    const wrapper = mountField()
+    await search(wrapper, 'carport')
+
+    await wrapper.get('input').trigger('keydown', { key: 'Enter' })
+
+    expect(classify).toHaveBeenCalledWith('carport', expect.any(AbortSignal))
+    expect(useClassificationStore().selected).toBeNull()
+  })
+
+  it('clears the recommendation when the text changes', async () => {
+    const wrapper = mountField()
+    const recommendation = useRecommendationStore()
+    recommendation.$patch({ error: 'gammel' })
+
+    await wrapper.get('input').setValue('carport')
+    await wrapper.get('input').trigger('input')
+
+    expect(recommendation.error).toBeNull()
   })
 })

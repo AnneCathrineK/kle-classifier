@@ -2,6 +2,7 @@
 import { computed, onBeforeUnmount, ref, useId, watch } from 'vue'
 
 import { useClassificationStore } from '../stores/classification'
+import { useRecommendationStore } from '../stores/recommendation'
 import type { Suggestion } from '../types/kle'
 import SuggestionList from './SuggestionList.vue'
 
@@ -11,12 +12,14 @@ const MIN_CHARS = 3
 const emit = defineEmits<{ select: [suggestion: Suggestion] }>()
 
 const store = useClassificationStore()
+const recommendation = useRecommendationStore()
 const listId = `suggestions-${useId()}`
 const text = ref('')
 const open = ref(false)
 const activeIndex = ref(-1)
 let timer: ReturnType<typeof setTimeout> | undefined
 
+const canRecommend = computed(() => text.value.trim().length >= MIN_CHARS)
 const showList = computed(() => open.value && store.suggestions.length > 0)
 const showEmpty = computed(
   () =>
@@ -38,6 +41,7 @@ watch(activeIndex, (index) => store.preview(store.suggestions[index] ?? null))
 
 function onInput() {
   clearTimeout(timer)
+  recommendation.clear() // the old recommendation was for another text
   activeIndex.value = -1
   const query = text.value.trim()
   if (query.length < MIN_CHARS) {
@@ -66,6 +70,9 @@ function onKeydown(event: KeyboardEvent) {
       if (showList.value && activeIndex.value >= 0) {
         event.preventDefault()
         choose(activeIndex.value)
+      } else if (canRecommend.value) {
+        event.preventDefault()
+        recommend()
       }
       break
     case 'Escape':
@@ -85,6 +92,12 @@ function choose(index: number) {
   close()
 }
 
+function recommend() {
+  clearTimeout(timer)
+  close()
+  recommendation.recommend(text.value.trim())
+}
+
 function close() {
   open.value = false
   activeIndex.value = -1
@@ -100,22 +113,25 @@ onBeforeUnmount(() => clearTimeout(timer))
 <template>
   <div class="field">
     <label :for="`${listId}-input`">Beskriv sagen</label>
-    <input
-      :id="`${listId}-input`"
-      v-model="text"
-      type="text"
-      role="combobox"
-      autocomplete="off"
-      aria-autocomplete="list"
-      :aria-expanded="showList"
-      :aria-controls="listId"
-      :aria-activedescendant="activeIndex >= 0 ? `${listId}-${activeIndex}` : undefined"
-      placeholder="Fx ansøgning om byggetilladelse til carport"
-      @input="onInput"
-      @keydown="onKeydown"
-      @focus="onFocus"
-      @blur="close"
-    />
+    <div class="row">
+      <input
+        :id="`${listId}-input`"
+        v-model="text"
+        type="text"
+        role="combobox"
+        autocomplete="off"
+        aria-autocomplete="list"
+        :aria-expanded="showList"
+        :aria-controls="listId"
+        :aria-activedescendant="activeIndex >= 0 ? `${listId}-${activeIndex}` : undefined"
+        placeholder="Fx ansøgning om byggetilladelse til carport"
+        @input="onInput"
+        @keydown="onKeydown"
+        @focus="onFocus"
+        @blur="close"
+      />
+      <button type="button" :disabled="!canRecommend" @click="recommend">Foreslå</button>
+    </div>
 
     <p v-if="store.loading" class="status" role="status">Søger…</p>
     <p v-else-if="store.error && open" class="error" role="alert">{{ store.error }}</p>
@@ -140,7 +156,13 @@ onBeforeUnmount(() => clearTimeout(timer))
   max-width: 40rem;
 }
 
+.row {
+  display: flex;
+  gap: 0.5rem;
+}
+
 input {
+  flex: 1;
   padding: 0.5rem 0.75rem;
   font-size: 1rem;
 }

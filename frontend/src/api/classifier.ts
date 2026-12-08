@@ -1,4 +1,4 @@
-import type { SubjectDetail, SuggestResponse, Suggestion } from '../types/kle'
+import type { Classification, SubjectDetail, SuggestResponse, Suggestion } from '../types/kle'
 
 /** Ask the backend for the k best KLE emner for a text. Throws Error with a readable message. */
 export async function suggest(text: string, k = 5, signal?: AbortSignal): Promise<Suggestion[]> {
@@ -9,6 +9,16 @@ export async function suggest(text: string, k = 5, signal?: AbortSignal): Promis
     signal,
   })
   return data.suggestions
+}
+
+/** Ask the backend to recommend one KLE emne for a text. Can take up to ~10 s with the LLM. */
+export async function classify(text: string, signal?: AbortSignal): Promise<Classification> {
+  return request<Classification>('/api/classify', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ text }),
+    signal,
+  })
 }
 
 /** Breadcrumb and description for one KLE code. Throws Error with a readable message. */
