@@ -11,7 +11,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class LLMSettings(BaseSettings):
-    """Read from LLM_ENABLED, LLM_MODEL, LLM_PROVIDER and LLM_TIMEOUT (environment or .env)."""
+    """Read from the LLM_* variables (environment or .env), e.g. LLM_ENABLED, LLM_MODEL."""
 
     model_config = SettingsConfigDict(
         env_prefix="LLM_", env_file=".env", extra="ignore"
@@ -23,6 +23,9 @@ class LLMSettings(BaseSettings):
     model: str = "google/gemma-4-26B-A4B-it"
     provider: str = "auto"  # or a specific one, e.g. "deepinfra"
     timeout: float = 10.0  # seconds before /api/classify falls back to search
+    # Search results the LLM chooses among. Measured on data/eval_set.csv (2026-12-09):
+    # 5 → 10/20 correct, 15 → 13/20, 30 → 15/20, at about the same speed.
+    candidates: int = 30
 
 
 class LLMError(Exception):

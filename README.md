@@ -60,13 +60,14 @@ Each suggestion has `code`, `main_group`, `group`, `title` and `score`. Without 
 
 ### Classification
 
-`POST /api/classify` (same body as `/api/suggest`) returns one emne with a handlingsfacet, a confidence, a reason and the other candidates as `alternatives`. A language model (default `google/gemma-4-26B-A4B-it` via Hugging Face Inference Providers, billed to your HF credits) picks among the search results when enabled in `backend/.env`:
+`POST /api/classify` (same body as `/api/suggest`) returns one emne with a handlingsfacet, a confidence, a reason and the next best search results as `alternatives` (`k` results in total). A language model (default `google/gemma-4-26B-A4B-it` via Hugging Face Inference Providers, billed to your HF credits) picks among the search results when enabled in `backend/.env`:
 
 ```sh
 LLM_ENABLED=true
 LLM_MODEL=google/gemma-4-26B-A4B-it   # any chat model served by Inference Providers
 LLM_PROVIDER=auto                     # or a specific provider, e.g. deepinfra
 LLM_TIMEOUT=10                        # seconds; after that the top search result is returned
+LLM_CANDIDATES=30                     # search results the model chooses among
 ```
 
 Sign in with `hf auth login` (or set `HF_TOKEN`); the token needs the "Make calls to Inference Providers" permission. Without the LLM, or when it is slow or fails, the answer is the top search result with `"source": "search"`.

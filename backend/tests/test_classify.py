@@ -69,6 +69,35 @@ def test_unknown_action_becomes_none(retriever, actions):
     assert (result.code, result.action, result.source) == ("02.34.00", None, "llm")
 
 
+def test_llm_sees_more_candidates_than_are_returned(retriever, actions):
+    ranked = [c.code for c in retriever.search(TEXT, 3)]
+    llm = FakeLLM(reply(code=ranked[2]))  # ranked below k
+    result = classify(TEXT, retriever, llm, actions, k=2, llm_candidates=3)
+
+    _, prompt = llm.calls[0]
+    assert all(code in prompt for code in ranked)
+    assert (result.code, result.source) == (ranked[2], "llm")
+    assert [a.code for a in result.alternatives] == ranked[:1]  # k results in total
+
+
+def test_returns_k_results_when_the_llm_picks_a_top_candidate(retriever, actions):
+    ranked = [c.code for c in retriever.search(TEXT, 3)]
+    llm = FakeLLM(reply(code=ranked[1]))
+    result = classify(TEXT, retriever, llm, actions, k=2, llm_candidates=3)
+    assert [a.code for a in result.alternatives] == [ranked[0]]
+
+
+def test_without_llm_returns_k_results(retriever, actions):
+    result = classify(TEXT, retriever, None, actions, k=2, llm_candidates=3)
+    assert len(result.alternatives) == 1
+
+
+def test_accepts_a_code_with_the_candidate_title(retriever, actions):
+    llm = FakeLLM(reply(code="02.34.00 Byggetilladelse (Byggeri > Byggesager)"))
+    result = classify(TEXT, retriever, llm, actions)
+    assert (result.code, result.source) == ("02.34.00", "llm")
+
+
 def test_accepts_json_inside_a_code_fence(retriever, actions):
     llm = FakeLLM("```json\n" + reply() + "\n```")
     assert classify(TEXT, retriever, llm, actions).source == "llm"
