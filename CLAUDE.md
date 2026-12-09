@@ -82,7 +82,7 @@ ruff check . && ruff format .
 
 ## Frontend (`frontend/`)
 
-Vue 3 + TypeScript + Vite, with Vue Router and Pinia registered in `src/main.ts`. Node `^22.18.0 || >=24.12.0`.
+Vue 3 + TypeScript + Vite, with Pinia registered in `src/main.ts`. Single page: `App.vue` is the whole UI and there is no vue-router (removed as unused; add it back with a `views/` folder if a second page is needed). Node `^22.18.0 || >=24.12.0`.
 
 ```sh
 cd frontend
