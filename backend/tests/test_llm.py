@@ -2,7 +2,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from app.llm import ClaudeLLM, FakeLLM, LLMError, LLMSettings, create_llm
+from app.llm import FakeLLM, HuggingFaceLLM, LLMError, LLMSettings, create_llm
 
 
 def test_disabled_by_default(monkeypatch):
@@ -14,10 +14,12 @@ def test_disabled_by_default(monkeypatch):
 
 def test_enabled_from_environment(monkeypatch):
     monkeypatch.setenv("LLM_ENABLED", "true")
-    monkeypatch.setenv("LLM_MODEL", "claude-sonnet-5-5")
+    monkeypatch.setenv("LLM_MODEL", "google/gemma-4-31B-it")
+    monkeypatch.setenv("LLM_PROVIDER", "deepinfra")
     llm = create_llm(LLMSettings(_env_file=None))
-    assert isinstance(llm, ClaudeLLM)
-    assert llm.model == "claude-sonnet-5-5"
+    assert isinstance(llm, HuggingFaceLLM)
+    assert llm.model == "google/gemma-4-31B-it"
+    assert llm.client.provider == "deepinfra"
 
 
 def test_fake_llm_records_calls():
@@ -26,40 +28,56 @@ def test_fake_llm_records_calls():
     assert llm.calls == [("system", "prompt")]
 
 
-class StubMessages:
-    """Stands in for client.beta.messages; returns a canned response."""
+class StubClient:
+    """Stands in for InferenceClient; returns a canned chat completion."""
 
-    def __init__(self, response):
-        self.response = response
+    def __init__(self, content, finish_reason="stop"):
+        message = SimpleNamespace(content=content)
+        choice = SimpleNamespace(message=message, finish_reason=finish_reason)
+        self.response = SimpleNamespace(choices=[choice])
         self.kwargs = None
 
-    def create(self, **kwargs):
+    def chat_completion(self, **kwargs):
         self.kwargs = kwargs
         return self.response
 
 
-def claude_with(stop_reason, *blocks):
-    llm = ClaudeLLM("claude-opus-5-5")
-    messages = StubMessages(
-        SimpleNamespace(stop_reason=stop_reason, content=list(blocks))
-    )
-    llm.client = SimpleNamespace(beta=SimpleNamespace(messages=messages))
-    return llm, messages
+def hf_with(content, finish_reason="stop"):
+    llm = HuggingFaceLLM("google/gemma-4-26B-A4B-it")
+    llm.client = StubClient(content, finish_reason)
+    return llm, llm.client
 
 
-def test_claude_returns_text_and_skips_thinking():
-    llm, messages = claude_with(
-        "end_turn",
-        SimpleNamespace(type="thinking", thinking=""),
-        SimpleNamespace(type="text", text='{"code": "02.34.02"}'),
-    )
+def test_hf_sends_system_and_prompt_without_thinking():
+    llm, client = hf_with('{"code": "02.34.02"}')
     assert llm.complete("sys", "hej") == '{"code": "02.34.02"}'
-    assert messages.kwargs["system"] == "sys"
-    assert messages.kwargs["messages"] == [{"role": "user", "content": "hej"}]
+    assert client.kwargs["messages"] == [
+        {"role": "system", "content": "sys"},
+        {"role": "user", "content": "hej"},
+    ]
+    assert client.kwargs["extra_body"] == {"reasoning": {"enabled": False}}
+    assert client.kwargs["response_format"] == {"type": "json_object"}
 
 
-@pytest.mark.parametrize("stop_reason", ["refusal", "max_tokens"])
-def test_claude_raises_without_a_usable_answer(stop_reason):
-    llm, _ = claude_with(stop_reason)
+def test_hf_strips_inline_thinking():
+    llm, _ = hf_with('<think>\nHmm, {maybe}.\n</think>\n\n{"code": "02.34.02"}')
+    assert llm.complete("sys", "hej") == '{"code": "02.34.02"}'
+
+
+def test_hf_raises_when_cut_off():
+    llm, _ = hf_with('{"code": "02.3', finish_reason="length")
+    with pytest.raises(LLMError):
+        llm.complete("sys", "hej")
+
+
+def test_hf_wraps_api_errors():
+    from huggingface_hub.errors import InferenceTimeoutError
+
+    llm, client = hf_with("")
+
+    def fail(**kwargs):
+        raise InferenceTimeoutError("too slow")
+
+    client.chat_completion = fail
     with pytest.raises(LLMError):
         llm.complete("sys", "hej")

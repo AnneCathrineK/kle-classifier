@@ -1,28 +1,35 @@
-"""Language model clients: one interface, a Claude implementation and a fake for tests.
+"""Language model clients: one interface, a Hugging Face implementation and a fake for tests.
 
 The LLM step is off unless LLM_ENABLED=true is set in the environment or in backend/.env.
-Credentials come from ANTHROPIC_API_KEY or an `ant auth login` profile, never from code.
+Credentials come from HF_TOKEN or an `hf auth login` token, never from code.
 """
 
+import re
 from typing import Protocol
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class LLMSettings(BaseSettings):
-    """Read from LLM_ENABLED, LLM_MODEL and LLM_TIMEOUT (environment or .env)."""
+    """Read from LLM_ENABLED, LLM_MODEL, LLM_PROVIDER and LLM_TIMEOUT (environment or .env)."""
 
     model_config = SettingsConfigDict(
         env_prefix="LLM_", env_file=".env", extra="ignore"
     )
 
     enabled: bool = False
-    model: str = "claude-opus-5-5"
+    # Best Danish score among small models on Inference Providers (EuroEval, 2026-04);
+    # a mixture of experts with 4B active parameters, so it answers quickly.
+    model: str = "google/gemma-4-26B-A4B-it"
+    provider: str = "auto"  # or a specific one, e.g. "deepinfra"
     timeout: float = 10.0  # seconds before /api/classify falls back to search
 
 
 class LLMError(Exception):
-    """The model gave no usable answer (API error, refusal, or cut off)."""
+    """The model gave no usable answer (API error or cut off)."""
+
+
+THINK_BLOCK = re.compile(r"<think>.*?</think>", re.DOTALL)
 
 
 class LLMClient(Protocol):
@@ -31,38 +38,49 @@ class LLMClient(Protocol):
         ...
 
 
-class ClaudeLLM:
-    MAX_TOKENS = 16000  # thinking counts towards this; the answer itself is short
+class HuggingFaceLLM:
+    """A chat model served by Hugging Face Inference Providers (billed to HF credits).
 
-    def __init__(self, model: str, timeout: float = 10.0):
-        # Imported here so tests and the LLM-disabled app don't need the SDK set up.
-        import anthropic
+    Asks for JSON output: every prompt in this app wants a JSON answer.
+    """
+
+    MAX_TOKENS = 1000  # the answer is one short JSON object; thinking is off
+
+    def __init__(self, model: str, provider: str = "auto", timeout: float = 10.0):
+        # Imported here so tests and the LLM-disabled app don't need it set up.
+        from huggingface_hub import InferenceClient
+        from huggingface_hub.errors import HfHubHTTPError, InferenceTimeoutError
 
         self.model = model
-        self._api_error = anthropic.APIError
-        # No retries: a retry would only arrive after the caller has given up.
-        self.client = anthropic.Anthropic(timeout=timeout, max_retries=0)
+        self._api_errors = (HfHubHTTPError, InferenceTimeoutError)
+        # Token from HF_TOKEN or `hf auth login`. The client doesn't retry, so a slow
+        # answer can't arrive after the caller has given up.
+        self.client = InferenceClient(model, provider=provider, timeout=timeout)
 
     def complete(self, system: str, prompt: str) -> str:
         try:
-            response = self.client.beta.messages.create(
-                model=self.model,
+            response = self.client.chat_completion(
+                messages=[
+                    {"role": "system", "content": system},
+                    {"role": "user", "content": prompt},
+                ],
                 max_tokens=self.MAX_TOKENS,
-                system=system,
-                messages=[{"role": "user", "content": prompt}],
-                # Picking among a few candidates needs little thinking; keeps it fast.
-                output_config={"effort": "low"},
-                # If Claude declines for safety reasons, the API retries on a fallback model.
-                betas=["server-side-fallback-2026-07-01"],
-                fallbacks="default",
+                # Low: the same text should get the same classification.
+                temperature=0.2,
+                # Some models (e.g. Qwen3.5) think by default, which is slow and not
+                # needed to pick among a few candidates. The router ignores the
+                # chat_template_kwargs switch from model cards; this one works.
+                extra_body={"reasoning": {"enabled": False}},
+                # Without it some models (e.g. Qwen3.5) stop just before the closing brace.
+                response_format={"type": "json_object"},
             )
-        except self._api_error as e:  # also covers timeouts and connection errors
+        except self._api_errors as e:  # HTTP errors (incl. no credits) and timeouts
             raise LLMError(f"API call failed: {e}") from e
-        if response.stop_reason == "refusal":
-            raise LLMError("the model declined to answer")
-        if response.stop_reason == "max_tokens":
+        choice = response.choices[0]
+        if choice.finish_reason == "length":
             raise LLMError("the answer was cut off (max_tokens)")
-        return "".join(b.text for b in response.content if b.type == "text")
+        # In case a provider ignores the switch and returns the reasoning inline.
+        return THINK_BLOCK.sub("", choice.message.content or "").strip()
 
 
 class FakeLLM:
@@ -82,4 +100,4 @@ def create_llm(settings: LLMSettings | None = None) -> LLMClient | None:
     settings = settings or LLMSettings()
     if not settings.enabled:
         return None
-    return ClaudeLLM(settings.model, settings.timeout)
+    return HuggingFaceLLM(settings.model, settings.provider, settings.timeout)

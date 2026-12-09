@@ -10,7 +10,7 @@ docker compose up --build    # http://localhost:8090 (another port: KLE_PORT=900
 
 The first start downloads the KLE data and the embedding model and builds the search index, which takes several minutes on CPU. Both are kept in the `kle-data` and `model-cache` volumes, so later starts take seconds. To refresh the KLE data, remove the volume: `docker compose down -v`.
 
-The LLM step reads `LLM_ENABLED` and `LLM_MODEL` from `backend/.env`. Inside the container, `ant auth login` doesn't work: set `ANTHROPIC_API_KEY` in your shell before `docker compose up`. Without a key, `/api/classify` falls back to the top search result.
+The LLM step reads its `LLM_*` settings from `backend/.env`. Inside the container your `hf auth login` token isn't available: set `HF_TOKEN` in your shell before `docker compose up`. Without a token, `/api/classify` falls back to the top search result.
 
 ## Backend
 
@@ -60,14 +60,16 @@ Each suggestion has `code`, `main_group`, `group`, `title` and `score`. Without 
 
 ### Classification
 
-`POST /api/classify` (same body as `/api/suggest`) returns one emne with a handlingsfacet, a confidence, a reason and the other candidates as `alternatives`. Claude picks among the search results when enabled in `backend/.env`:
+`POST /api/classify` (same body as `/api/suggest`) returns one emne with a handlingsfacet, a confidence, a reason and the other candidates as `alternatives`. A language model (default `google/gemma-4-26B-A4B-it` via Hugging Face Inference Providers, billed to your HF credits) picks among the search results when enabled in `backend/.env`:
 
 ```sh
 LLM_ENABLED=true
-LLM_TIMEOUT=10          # seconds; after that the top search result is returned
+LLM_MODEL=google/gemma-4-26B-A4B-it   # any chat model served by Inference Providers
+LLM_PROVIDER=auto                     # or a specific provider, e.g. deepinfra
+LLM_TIMEOUT=10                        # seconds; after that the top search result is returned
 ```
 
-Sign in with `ant auth login` (or set `ANTHROPIC_API_KEY`). Without the LLM, or when it is slow or fails, the answer is the top search result with `"source": "search"`.
+Sign in with `hf auth login` (or set `HF_TOKEN`); the token needs the "Make calls to Inference Providers" permission. Without the LLM, or when it is slow or fails, the answer is the top search result with `"source": "search"`.
 
 ### Documents
 
