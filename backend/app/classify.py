@@ -98,6 +98,10 @@ def _ask(
     except LLMError as e:
         logger.warning("LLM failed: %s", e)
         return None
+    except Exception:
+        # E.g. no credentials: the SDK raises TypeError before sending anything.
+        logger.exception("LLM call raised an unexpected error")
+        return None
     try:
         # Tolerate text or a code fence around the JSON object.
         return LLMAnswer.model_validate(

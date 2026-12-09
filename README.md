@@ -2,6 +2,16 @@
 
 A Vue frontend and a FastAPI backend.
 
+## Run with Docker
+
+```sh
+docker compose up --build    # http://localhost:8090 (another port: KLE_PORT=9000 docker compose up)
+```
+
+The first start downloads the KLE data and the embedding model and builds the search index, which takes several minutes on CPU. Both are kept in the `kle-data` and `model-cache` volumes, so later starts take seconds. To refresh the KLE data, remove the volume: `docker compose down -v`.
+
+The LLM step reads `LLM_ENABLED` and `LLM_MODEL` from `backend/.env`. Inside the container, `ant auth login` doesn't work: set `ANTHROPIC_API_KEY` in your shell before `docker compose up`. Without a key, `/api/classify` falls back to the top search result.
+
 ## Backend
 
 Requires Python 3.12.

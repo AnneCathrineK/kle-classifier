@@ -56,6 +56,12 @@ KLE classifier: suggests KLE emne codes for a piece of text, e.g. `02.34.02 Bygg
 - The Vite dev server (port 5173) proxies every `/api/*` request to the backend at `http://localhost:8000` (`frontend/vite.config.ts`). The frontend should call relative `/api/...` URLs; no CORS setup is needed in development.
 - Therefore all backend routes must live under the `/api` prefix (routers in `backend/app/api/` set `prefix="/api"`).
 
+## Docker
+
+- `docker compose up --build` → `http://localhost:8090` (`KLE_PORT` to change). Only nginx (`frontend/Dockerfile`, `frontend/nginx.conf`) publishes a port; it serves the built SPA and proxies `/api/` to `backend:8000`, mirroring the Vite proxy. `client_max_body_size` is set just above the 10 MB upload limit so the backend, not nginx, answers 413.
+- `backend/docker-entrypoint.sh` runs `build_kle` / `build_index` only if their output is missing, then uvicorn. `data/` and the Hugging Face cache are named volumes; the frontend waits for the backend healthcheck (`/api/health`, long `start_period` for the first index build).
+- The backend image installs `requirements.lock.txt` with the CPU-only torch index, like CI. Credentials only via `ANTHROPIC_API_KEY` (passed through from the shell); `ant auth login` is not available in the container.
+
 ## Backend (`backend/`)
 
 Python 3.12 virtualenv at `backend/.venv` (VS Code is pointed at it via the root `.vscode/settings.json`). Activate it before running anything, or imports like `fastapi` will fail.

@@ -40,6 +40,13 @@ class FailingLLM:
         raise LLMError("boom")
 
 
+class BrokenLLM:
+    """Like the SDK without credentials: fails with a non-LLMError."""
+
+    def complete(self, system, prompt):
+        raise TypeError("Could not resolve authentication method")
+
+
 def test_uses_the_llm_choice(retriever, actions):
     llm = FakeLLM(reply())
     result = classify(TEXT, retriever, llm, actions)
@@ -75,6 +82,7 @@ def test_accepts_json_inside_a_code_fence(retriever, actions):
         FakeLLM("Jeg er ikke sikker."),  # not JSON
         FakeLLM(reply(confidence="very")),  # invalid field
         FailingLLM(),
+        BrokenLLM(),
     ],
 )
 def test_falls_back_to_the_top_search_result(retriever, actions, llm):
