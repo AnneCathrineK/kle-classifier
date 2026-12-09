@@ -6,8 +6,9 @@ import pytest
 
 from app.api.deps import get_actions, get_llm, get_llm_settings
 from app.classify import classify
+from app.core.config import LLMSettings
 from app.kle.parser import parse_handlingsfacetter
-from app.llm import FakeLLM, LLMError, LLMSettings
+from app.llm import FakeLLM, LLMError
 from app.main import app
 
 FIXTURES = Path(__file__).parent / "fixtures"

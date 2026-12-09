@@ -12,6 +12,7 @@ import argparse
 import time
 from pathlib import Path
 
+from app.core.config import EMNEPLAN_FILE, INDEX_DIR
 from app.kle.subject_index import (
     build_documents,
     index_info,
@@ -19,7 +20,6 @@ from app.kle.subject_index import (
     save_index,
 )
 
-DATA_DIR = Path(__file__).resolve().parent.parent / "data"
 DEFAULT_MODEL = "intfloat/multilingual-e5-base"
 # E5 models expect these prefixes; queries must use "query: " to match.
 QUERY_PREFIX = "query: "
@@ -29,8 +29,8 @@ PASSAGE_PREFIX = "passage: "
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--model", default=DEFAULT_MODEL)
-    parser.add_argument("--source", type=Path, default=DATA_DIR / "kle_emneplan.jsonl")
-    parser.add_argument("--out", type=Path, default=DATA_DIR / "index")
+    parser.add_argument("--source", type=Path, default=EMNEPLAN_FILE)
+    parser.add_argument("--out", type=Path, default=INDEX_DIR)
     parser.add_argument("--batch-size", type=int, default=32)
     args = parser.parse_args()
     if not args.source.exists():

@@ -3,6 +3,7 @@ from pathlib import Path
 import pytest
 
 from app.api.deps import get_actions, get_llm, get_llm_settings
+from app.core.config import LLMSettings
 from app.documents import (
     UnreadableFile,
     UnsupportedFile,
@@ -11,7 +12,7 @@ from app.documents import (
     extract_text,
 )
 from app.kle.parser import parse_handlingsfacetter
-from app.llm import FakeLLM, LLMError, LLMSettings
+from app.llm import FakeLLM, LLMError
 from app.main import app
 from tests.fakes import make_docx, make_pdf
 

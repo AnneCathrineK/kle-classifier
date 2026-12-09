@@ -1,8 +1,10 @@
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
 
-from app.llm import FakeLLM, HuggingFaceLLM, LLMError, LLMSettings, create_llm
+from app.core.config import LLMSettings
+from app.llm import FakeLLM, HuggingFaceLLM, LLMError, create_llm
 
 
 def test_disabled_by_default(monkeypatch):
@@ -81,3 +83,9 @@ def test_hf_wraps_api_errors():
     client.chat_completion = fail
     with pytest.raises(LLMError):
         llm.complete("sys", "hej")
+
+
+def test_env_file_is_found_from_any_working_directory():
+    env_file = LLMSettings.model_config["env_file"]
+    assert env_file.is_absolute() and env_file.name == ".env"
+    assert env_file.parent == Path(__file__).resolve().parents[1]  # backend/

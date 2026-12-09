@@ -8,9 +8,10 @@ from typing import Annotated
 
 from fastapi import Depends, HTTPException, Request
 
+from app.core.config import LLMSettings
 from app.kle.catalog import SubjectCatalog
 from app.kle.models import Handlingsfacet
-from app.llm import LLMClient, LLMSettings
+from app.llm import LLMClient
 from app.retrieval import Retriever
 
 

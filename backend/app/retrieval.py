@@ -13,9 +13,8 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+from app.core.config import INDEX_DIR
 from app.kle.subject_index import INFO_FILE, META_FILE, VECS_FILE
-
-DEFAULT_INDEX_DIR = Path(__file__).resolve().parent.parent / "data" / "index"
 
 # Turns texts into L2-normalised vectors, one row per text.
 Embed = Callable[[list[str]], np.ndarray]
@@ -101,7 +100,7 @@ def _load_model(name: str) -> Embed:
 
 @cache
 def _default_retriever() -> Retriever:
-    return Retriever.from_index(DEFAULT_INDEX_DIR)
+    return Retriever.from_index(INDEX_DIR)
 
 
 def suggest(text: str, k: int) -> list[str]:

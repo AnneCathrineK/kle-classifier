@@ -4,16 +4,13 @@ import json
 from dataclasses import dataclass
 from pathlib import Path
 
+from app.core.config import EMNEPLAN_FILE, HANDLINGSFACETTER_FILE
 from app.kle.models import Handlingsfacet, KleEntry
 from app.kle.subject_index import load_entries
 
-DATA_DIR = Path(__file__).resolve().parents[2] / "data"
-DEFAULT_EMNEPLAN = DATA_DIR / "kle_emneplan.jsonl"
-DEFAULT_HANDLINGSFACETTER = DATA_DIR / "kle_handlingsfacetter.jsonl"
-
 
 def load_handlingsfacetter(
-    path: Path = DEFAULT_HANDLINGSFACETTER,
+    path: Path = HANDLINGSFACETTER_FILE,
 ) -> list[Handlingsfacet]:
     with path.open(encoding="utf-8") as f:
         return [Handlingsfacet(**json.loads(line)) for line in f if line.strip()]
@@ -38,7 +35,7 @@ class SubjectCatalog:
         self._entries = {e.code: e for e in entries}
 
     @classmethod
-    def from_file(cls, path: Path = DEFAULT_EMNEPLAN) -> "SubjectCatalog":
+    def from_file(cls, path: Path = EMNEPLAN_FILE) -> "SubjectCatalog":
         return cls(load_entries(path))
 
     def get(self, code: str) -> SubjectDetail | None:

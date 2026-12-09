@@ -13,17 +13,21 @@ import urllib.request
 from dataclasses import asdict
 from pathlib import Path
 
+from app.core.config import (
+    BACKEND_DIR,
+    EMNEPLAN_FILE,
+    HANDLINGSFACETTER_FILE,
+    RAW_DIR,
+)
 from app.kle.parser import parse_emneplan, parse_handlingsfacetter
 
 API_URL = "https://api.kle-online.dk/resources/kle"
-DATA_DIR = Path(__file__).resolve().parent.parent / "data"
-RAW_DIR = DATA_DIR / "raw"
 
 
 def download(name: str, refresh: bool) -> Path:
     path = RAW_DIR / f"{name}.xml"
     if path.exists() and not refresh:
-        print(f"Using existing {path.relative_to(DATA_DIR.parent)}")
+        print(f"Using existing {path.relative_to(BACKEND_DIR)}")
         return path
 
     print(f"Downloading {API_URL}/{name} ...")
@@ -44,7 +48,7 @@ def write_jsonl(items: list, path: Path) -> None:
     with path.open("w", encoding="utf-8") as f:
         for item in items:
             f.write(json.dumps(asdict(item), ensure_ascii=False) + "\n")
-    print(f"Wrote {len(items)} entries to {path.relative_to(DATA_DIR.parent)}")
+    print(f"Wrote {len(items)} entries to {path.relative_to(BACKEND_DIR)}")
 
 
 def main() -> None:
@@ -55,8 +59,8 @@ def main() -> None:
     entries = parse_emneplan(download("emneplan", args.refresh))
     facets = parse_handlingsfacetter(download("handlingsfacetter", args.refresh))
 
-    write_jsonl(entries, DATA_DIR / "kle_emneplan.jsonl")
-    write_jsonl(facets, DATA_DIR / "kle_handlingsfacetter.jsonl")
+    write_jsonl(entries, EMNEPLAN_FILE)
+    write_jsonl(facets, HANDLINGSFACETTER_FILE)
 
 
 if __name__ == "__main__":

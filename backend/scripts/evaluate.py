@@ -28,13 +28,14 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
+from app.core.config import EVAL_SET_FILE
+
 Suggest = Callable[[str, int], list[str]]
 
 RECALL_KS = (5, 10, 20)
 # How many characters of an emne code identify each level: "02" / "02.34" / "02.34.02".
 LEVELS = {"hovedgruppe": 2, "gruppe": 5, "emne": 8}
 
-DEFAULT_EVAL_SET = Path(__file__).resolve().parent.parent / "data" / "eval_set.csv"
 _EMNE_CODE = re.compile(r"^\d{2}\.\d{2}\.\d{2}$")
 _ACTION_CODE = re.compile(r"^[A-Z]\d{2}$")
 
@@ -143,7 +144,7 @@ def main() -> None:
     parser.add_argument(
         "--suggester", required=True, help="module:function to evaluate"
     )
-    parser.add_argument("--eval-set", type=Path, default=DEFAULT_EVAL_SET)
+    parser.add_argument("--eval-set", type=Path, default=EVAL_SET_FILE)
     args = parser.parse_args()
     if not args.eval_set.exists():
         parser.error(
