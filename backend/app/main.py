@@ -8,12 +8,20 @@ from app.core.config import (
     EMNEPLAN_FILE,
     HANDLINGSFACETTER_FILE,
     INDEX_DIR,
+    AppSettings,
     LLMSettings,
 )
 from app.kle.catalog import SubjectCatalog, load_handlingsfacetter
-from app.kle.subject_index import INFO_FILE
+from app.kle.subject_index import INFO_FILE, is_stale
 from app.services.llm import create_llm
 from app.services.retrieval import Retriever
+
+# uvicorn configures only its own loggers; without a handler here, the app's info messages
+# are dropped and its warnings are printed bare. Third-party loggers stay at WARNING.
+logging.basicConfig(
+    level=logging.WARNING, format="%(asctime)s %(levelname)s %(name)s: %(message)s"
+)
+logging.getLogger("app").setLevel(AppSettings().log_level.upper())
 
 logger = logging.getLogger(__name__)
 
@@ -36,6 +44,13 @@ async def lifespan(app: FastAPI):
 
     app.state.retriever = None
     if (INDEX_DIR / INFO_FILE).exists():
+        if EMNEPLAN_FILE.exists() and is_stale(INDEX_DIR, EMNEPLAN_FILE):
+            logger.warning(
+                "The subject index was built from another version of %s, so suggestions "
+                "may include removed codes or miss new ones. "
+                "Run `python -m scripts.build_index`.",
+                EMNEPLAN_FILE.name,
+            )
         app.state.retriever = Retriever.from_index(INDEX_DIR)
         # The model's first call is slow (~1 s); pay that here, not on the first request.
         app.state.retriever.search("opvarmning", k=1)

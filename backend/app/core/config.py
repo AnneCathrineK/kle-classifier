@@ -19,6 +19,14 @@ INDEX_DIR = DATA_DIR / "index"
 EVAL_SET_FILE = DATA_DIR / "eval_set.csv"
 
 
+class AppSettings(BaseSettings):
+    """General settings, read from the environment or backend/.env (e.g. LOG_LEVEL)."""
+
+    model_config = SettingsConfigDict(env_file=BACKEND_DIR / ".env", extra="ignore")
+
+    log_level: str = "INFO"  # for the app's own loggers (app.*); e.g. DEBUG, WARNING
+
+
 class LLMSettings(BaseSettings):
     """Read from the LLM_* variables (environment or .env), e.g. LLM_ENABLED, LLM_MODEL."""
 

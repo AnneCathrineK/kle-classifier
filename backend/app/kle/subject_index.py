@@ -125,6 +125,20 @@ def index_info(
         "max_seq_length": max_seq_length,
         "truncated_documents": truncated,
         "source": source.name,
-        "source_sha256": hashlib.sha256(source.read_bytes()).hexdigest(),
+        "source_sha256": source_hash(source),
         "built_at": datetime.now(UTC).isoformat(timespec="seconds"),
     }
+
+
+def source_hash(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def is_stale(index_dir: Path, source: Path) -> bool:
+    """True if the index wasn't built from `source` as it is now.
+
+    E.g. after `build_kle --refresh` brought a new KLE release: the index still holds the
+    old emner until `build_index` runs again.
+    """
+    info = json.loads((index_dir / INFO_FILE).read_text(encoding="utf-8"))
+    return info.get("source_sha256") != source_hash(source)

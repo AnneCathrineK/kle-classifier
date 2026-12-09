@@ -13,6 +13,7 @@ from app.kle.subject_index import (
     VECS_FILE,
     build_documents,
     index_info,
+    is_stale,
     load_entries,
     save_index,
 )
@@ -94,3 +95,38 @@ def test_save_index_rejects_mismatched_lengths(tmp_path, entries):
 
     with pytest.raises(ValueError, match="3 documents but 2 vectors"):
         save_index(tmp_path, docs, np.zeros((2, 4)), {})
+
+
+def _index_built_from(source: Path, out: Path, entries) -> Path:
+    docs = build_documents(entries)
+    vectors = np.eye(len(docs), 4)
+    info = index_info(
+        model="fake-model",
+        query_prefix="query: ",
+        passage_prefix="passage: ",
+        vectors=vectors,
+        source=source,
+        max_seq_length=512,
+        truncated=0,
+    )
+    save_index(out, docs, vectors, info)
+    return out
+
+
+def test_index_is_not_stale_for_its_own_source(tmp_path, entries):
+    source = tmp_path / "kle_emneplan.jsonl"
+    source.write_text('{"code": "02"}\n', encoding="utf-8")
+    index_dir = _index_built_from(source, tmp_path / "index", entries)
+
+    assert not is_stale(index_dir, source)
+
+
+def test_index_is_stale_after_the_source_changes(tmp_path, entries):
+    source = tmp_path / "kle_emneplan.jsonl"
+    source.write_text('{"code": "02"}\n', encoding="utf-8")
+    index_dir = _index_built_from(source, tmp_path / "index", entries)
+
+    # A new KLE release adds a code.
+    source.write_text('{"code": "02"}\n{"code": "03"}\n', encoding="utf-8")
+
+    assert is_stale(index_dir, source)

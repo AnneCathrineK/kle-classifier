@@ -14,8 +14,10 @@ from pathlib import Path
 
 from app.core.config import EMNEPLAN_FILE, INDEX_DIR
 from app.kle.subject_index import (
+    INFO_FILE,
     build_documents,
     index_info,
+    is_stale,
     load_entries,
     save_index,
 )
@@ -32,11 +34,23 @@ def main() -> None:
     parser.add_argument("--source", type=Path, default=EMNEPLAN_FILE)
     parser.add_argument("--out", type=Path, default=INDEX_DIR)
     parser.add_argument("--batch-size", type=int, default=32)
+    parser.add_argument(
+        "--if-stale",
+        action="store_true",
+        help="only build if the index is missing or was built from another version "
+        "of --source (used by docker-entrypoint.sh)",
+    )
     args = parser.parse_args()
     if not args.source.exists():
         parser.error(
             f"{args.source} not found; run `python -m scripts.build_kle` first"
         )
+
+    if args.if_stale and (args.out / INFO_FILE).exists():
+        if not is_stale(args.out, args.source):
+            print(f"Index in {args.out} is up to date with {args.source.name}")
+            return
+        print(f"Index was built from another version of {args.source.name}; rebuilding")
 
     docs = build_documents(load_entries(args.source))
     print(f"Built {len(docs)} subject documents from {args.source.name}")
