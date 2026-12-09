@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 
 import { useClassificationStore } from '../stores/classification'
-import { useRecommendationStore } from '../stores/recommendation'
+import type { Recommendation } from '../types/kle'
 
 const CONFIDENCE_LABELS = {
   high: 'Høj sikkerhed',
@@ -10,22 +10,37 @@ const CONFIDENCE_LABELS = {
   low: 'Lav sikkerhed',
 }
 
-const recommendation = useRecommendationStore()
-const classification = useClassificationStore()
+const props = withDefaults(
+  defineProps<{
+    result: Recommendation | null
+    loading?: boolean
+    error?: string | null
+    heading?: string
+    loadingText?: string
+  }>(),
+  {
+    loading: false,
+    error: null,
+    heading: 'Anbefalet KLE-emne',
+    loadingText: 'Finder det bedste forslag…',
+  },
+)
 
-const result = computed(() => recommendation.result)
-const isLow = computed(() => result.value?.confidence === 'low')
+const classification = useClassificationStore()
+const isLow = computed(() => props.result?.confidence === 'low')
 </script>
 
 <template>
   <section class="card" :class="{ low: isLow }" aria-live="polite">
-    <p v-if="recommendation.loading" class="status" role="status">Finder det bedste forslag…</p>
-    <p v-else-if="recommendation.error" class="error" role="alert">{{ recommendation.error }}</p>
+    <p v-if="loading" class="status" role="status">{{ loadingText }}</p>
+    <p v-else-if="error" class="error" role="alert">{{ error }}</p>
 
     <template v-else-if="result">
       <header>
-        <h2>Anbefalet KLE-emne</h2>
-        <span class="confidence">{{ CONFIDENCE_LABELS[result.confidence] }}</span>
+        <h2>{{ heading }}</h2>
+        <span v-if="result.confidence" class="confidence">{{
+          CONFIDENCE_LABELS[result.confidence]
+        }}</span>
       </header>
 
       <p v-if="isLow" class="warning" role="note">
@@ -43,7 +58,7 @@ const isLow = computed(() => result.value?.confidence === 'low')
         </div>
         <button type="button" @click="classification.select(result)">Vælg</button>
       </div>
-      <p v-if="result.source === 'llm'" class="reason">{{ result.reason }}</p>
+      <p v-if="result.source !== 'search'" class="reason">{{ result.reason }}</p>
 
       <template v-if="result.alternatives.length">
         <h3>Alternativer</h3>

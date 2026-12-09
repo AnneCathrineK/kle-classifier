@@ -3,8 +3,7 @@ import { createPinia, setActivePinia } from 'pinia'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { useClassificationStore } from '../../stores/classification'
-import { useRecommendationStore } from '../../stores/recommendation'
-import type { Classification } from '../../types/kle'
+import type { Classification, Recommendation } from '../../types/kle'
 import RecommendationCard from '../RecommendationCard.vue'
 
 vi.mock('../../api/classifier')
@@ -27,11 +26,18 @@ const result: Classification = {
   ],
 }
 
-function mountCard(state: Partial<{ result: Classification; loading: boolean; error: string }>) {
+function mountCard(props: {
+  result?: Recommendation | null
+  loading?: boolean
+  error?: string
+  heading?: string
+}) {
   const pinia = createPinia()
   setActivePinia(pinia)
-  useRecommendationStore().$patch(state)
-  return mount(RecommendationCard, { global: { plugins: [pinia] } })
+  return mount(RecommendationCard, {
+    props: { result: null, ...props },
+    global: { plugins: [pinia] },
+  })
 }
 
 describe('RecommendationCard', () => {
@@ -83,5 +89,17 @@ describe('RecommendationCard', () => {
     expect(mountCard({ error: 'Serverfejl (500)' }).get('[role="alert"]').text()).toBe(
       'Serverfejl (500)',
     )
+  })
+
+  it('shows a document result without a confidence label', () => {
+    const wrapper = mountCard({
+      result: { ...result, confidence: null, source: 'document', reason: 'Fundet i 2 af 3 dele.' },
+      heading: 'Anbefalet KLE-emne for dokumentet',
+    })
+
+    expect(wrapper.get('h2').text()).toBe('Anbefalet KLE-emne for dokumentet')
+    expect(wrapper.find('.confidence').exists()).toBe(false)
+    expect(wrapper.text()).toContain('Fundet i 2 af 3 dele.')
+    expect(wrapper.classes()).not.toContain('low')
   })
 })

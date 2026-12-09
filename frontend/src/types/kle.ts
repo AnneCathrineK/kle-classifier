@@ -37,3 +37,27 @@ export interface Classification {
   source: 'llm' | 'search' // "search": the LLM gave no answer, this is the top search result
   alternatives: Suggestion[] // the other candidates, best first
 }
+
+export interface DocumentSuggestion extends Suggestion {
+  hits: number // how many chunks of the document this emne was a top result in
+}
+
+/** Top emner for an uploaded document, from POST /api/classify-document. */
+export interface DocumentResult {
+  filename: string
+  characters: number
+  chunks: number
+  truncated: boolean // true if only the start of the document was read
+  suggestions: DocumentSuggestion[]
+}
+
+/** What a recommendation card shows: a /api/classify answer or a document's top emne. */
+export interface Recommendation {
+  code: string
+  title: string
+  action: string | null
+  confidence: Classification['confidence'] | null // null: no judgement (documents)
+  reason: string
+  source: Classification['source'] | 'document'
+  alternatives: Suggestion[]
+}

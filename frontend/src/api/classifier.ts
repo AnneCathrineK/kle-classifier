@@ -1,4 +1,10 @@
-import type { Classification, SubjectDetail, SuggestResponse, Suggestion } from '../types/kle'
+import type {
+  Classification,
+  DocumentResult,
+  SubjectDetail,
+  SuggestResponse,
+  Suggestion,
+} from '../types/kle'
 
 /** Ask the backend for the k best KLE emner for a text. Throws Error with a readable message. */
 export async function suggest(text: string, k = 5, signal?: AbortSignal): Promise<Suggestion[]> {
@@ -19,6 +25,14 @@ export async function classify(text: string, signal?: AbortSignal): Promise<Clas
     body: JSON.stringify({ text }),
     signal,
   })
+}
+
+/** Upload a PDF, DOCX or TXT file and get the most relevant emner for the whole document. */
+export async function classifyDocument(file: File, signal?: AbortSignal): Promise<DocumentResult> {
+  const body = new FormData()
+  body.append('file', file)
+  // No Content-Type header: the browser sets multipart/form-data with its boundary.
+  return request<DocumentResult>('/api/classify-document', { method: 'POST', body, signal })
 }
 
 /** Breadcrumb and description for one KLE code. Throws Error with a readable message. */
