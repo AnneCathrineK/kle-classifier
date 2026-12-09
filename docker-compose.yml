@@ -1,0 +1,38 @@
+# docker compose up --build   →  http://localhost:8090 (another port: KLE_PORT=9000)
+# The first start downloads the KLE data and the embedding model and builds the search
+# index (a few minutes); both are kept in volumes, so later starts take seconds.
+
+services:
+  backend:
+    build: ./backend
+    env_file:
+      - path: backend/.env # LLM_ENABLED etc.; optional
+        required: false
+    environment:
+      - ANTHROPIC_API_KEY # passed on from your shell if set
+    volumes:
+      - kle-data:/app/data
+      - model-cache:/cache/huggingface
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - import urllib.request; urllib.request.urlopen('http://localhost:8000/api/health')
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15m # first start builds the index
+      start_interval: 5s
+
+  frontend:
+    build: ./frontend
+    ports:
+      - "${KLE_PORT:-8090}:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+
+volumes:
+  kle-data:
+  model-cache:
