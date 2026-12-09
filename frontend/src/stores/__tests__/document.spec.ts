@@ -1,0 +1,97 @@
+import { createPinia, setActivePinia } from 'pinia'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+
+import { classifyDocument } from '../../api/classifier'
+import type { DocumentResult, DocumentSuggestion } from '../../types/kle'
+import { toRecommendation, useDocumentStore } from '../document'
+
+vi.mock('../../api/classifier')
+
+function suggestion(code: string, hits: number): DocumentSuggestion {
+  return {
+    code,
+    title: `Titel ${code}`,
+    main_group: 'Byggeri',
+    group: 'Byggesager',
+    score: 0.8,
+    hits,
+  }
+}
+
+const response: DocumentResult = {
+  filename: 'byggesag.pdf',
+  characters: 1200,
+  chunks: 3,
+  truncated: false,
+  suggestions: [suggestion('02.34.02', 2), suggestion('02.34.00', 1)],
+}
+
+const file = new File(['tekst'], 'byggesag.pdf', { type: 'application/pdf' })
+
+describe('toRecommendation', () => {
+  it('makes the best code the recommendation and the rest alternatives', () => {
+    const rec = toRecommendation(response)
+
+    expect(rec?.code).toBe('02.34.02')
+    expect(rec?.confidence).toBeNull()
+    expect(rec?.source).toBe('document')
+    expect(rec?.reason).toBe('Fundet i 2 af 3 dele af dokumentet.')
+    expect(rec?.alternatives.map((a) => a.code)).toEqual(['02.34.00'])
+  })
+
+  it('says when only the start of the document was read', () => {
+    expect(toRecommendation({ ...response, truncated: true })?.reason).toContain(
+      'Kun starten af dokumentet blev læst.',
+    )
+  })
+
+  it('returns null without suggestions', () => {
+    expect(toRecommendation({ ...response, suggestions: [] })).toBeNull()
+  })
+})
+
+describe('document store', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia())
+    vi.mocked(classifyDocument).mockReset()
+  })
+
+  it('uploads the file and stores the recommendation', async () => {
+    vi.mocked(classifyDocument).mockResolvedValue(response)
+    const store = useDocumentStore()
+
+    const pending = store.upload(file)
+    expect(store.loading).toBe(true)
+    expect(store.filename).toBe('byggesag.pdf')
+    await pending
+
+    expect(classifyDocument).toHaveBeenCalledWith(file, expect.any(AbortSignal))
+    expect(store.result?.code).toBe('02.34.02')
+    expect(store.loading).toBe(false)
+  })
+
+  it('keeps the error message from the backend', async () => {
+    vi.mocked(classifyDocument).mockRejectedValue(new Error('Filen kunne ikke læses.'))
+    const store = useDocumentStore()
+
+    await store.upload(file)
+
+    expect(store.error).toBe('Filen kunne ikke læses.')
+    expect(store.result).toBeNull()
+  })
+
+  it('ignores an older upload that finishes last', async () => {
+    let resolveFirst!: (value: DocumentResult) => void
+    vi.mocked(classifyDocument)
+      .mockReturnValueOnce(new Promise((resolve) => (resolveFirst = resolve)))
+      .mockResolvedValueOnce({ ...response, suggestions: [suggestion('02.34.24', 1)] })
+    const store = useDocumentStore()
+
+    const first = store.upload(file)
+    await store.upload(file)
+    resolveFirst(response)
+    await first
+
+    expect(store.result?.code).toBe('02.34.24')
+  })
+})
