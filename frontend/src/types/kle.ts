@@ -48,7 +48,8 @@ export interface DocumentResult {
   characters: number
   chunks: number
   truncated: boolean // true if only the start of the document was read
-  suggestions: DocumentSuggestion[]
+  suggestions: DocumentSuggestion[] // search ranking, best first
+  classification: Omit<Classification, 'alternatives'> | null // the LLM's choice; null when off
 }
 
 /** What a recommendation card shows: a /api/classify answer or a document's top emne. */

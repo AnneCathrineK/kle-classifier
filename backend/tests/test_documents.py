@@ -2,6 +2,7 @@ from pathlib import Path
 
 import pytest
 
+from app.api.deps import get_actions, get_llm, get_llm_settings
 from app.documents import (
     UnreadableFile,
     UnsupportedFile,
@@ -9,6 +10,9 @@ from app.documents import (
     classify_document,
     extract_text,
 )
+from app.kle.parser import parse_handlingsfacetter
+from app.llm import FakeLLM, LLMError, LLMSettings
+from app.main import app
 from tests.fakes import make_docx, make_pdf
 
 FIXTURE = Path(__file__).parent / "fixtures" / "byggesag.txt"  # fictitious application
@@ -74,6 +78,68 @@ def test_classify_document_truncates_long_text(retriever):
     assert result.chunks == 3
 
 
+ACTIONS = parse_handlingsfacetter(
+    Path(__file__).parent / "fixtures" / "handlingsfacetter_sample.xml"
+)
+
+
+def answer(code):
+    return (
+        f'{{"code": "{code}", "action": "G01", "confidence": "medium", '
+        f'"reason": "Dokumentet handler om det."}}'
+    )
+
+
+class FailingLLM:
+    def complete(self, system, prompt):
+        raise LLMError("boom")
+
+
+def test_without_llm_there_is_no_classification(retriever):
+    assert classify_document(TEXT, retriever).classification is None
+
+
+def test_llm_chooses_among_the_document_candidates(retriever):
+    plain = classify_document(TEXT, retriever, k=2, chunk_size=200)
+    last = plain.suggestions[-1].code  # not the search's first choice
+    llm = FakeLLM(answer(last))
+    result = classify_document(
+        TEXT, retriever, k=2, chunk_size=200, llm=llm, actions=ACTIONS
+    )
+
+    c = result.classification
+    assert (c.code, c.action, c.confidence, c.source) == (last, "G01", "medium", "llm")
+    _, prompt = llm.calls[0]
+    assert "Eksempelvej 1" in prompt  # the document text itself
+    assert result.suggestions == plain.suggestions  # the search ranking is unchanged
+
+
+def test_document_falls_back_to_the_top_search_result(retriever):
+    result = classify_document(TEXT, retriever, llm=FailingLLM(), actions=ACTIONS)
+    c = result.classification
+    assert (c.code, c.source, c.confidence) == ("02.34.02", "search", "low")
+
+
+def test_endpoint_returns_the_llm_choice(client):
+    app.dependency_overrides[get_llm] = lambda: FakeLLM(answer("02.34.02"))
+    app.dependency_overrides[get_actions] = lambda: ACTIONS
+    app.dependency_overrides[get_llm_settings] = lambda: LLMSettings(_env_file=None)
+    response = client.post(
+        "/api/classify-document",
+        files={"file": ("byggesag.txt", FILES["byggesag.txt"])},
+    )
+
+    assert response.status_code == 200
+    assert response.json()["classification"] == {
+        "code": "02.34.02",
+        "title": "Byggetilladelse",
+        "action": "G01",
+        "confidence": "medium",
+        "reason": "Dokumentet handler om det.",
+        "source": "llm",
+    }
+
+
 @pytest.mark.parametrize("filename", FILES)
 def test_endpoint_accepts_each_format(client, filename):
     response = client.post(
@@ -88,6 +154,7 @@ def test_endpoint_accepts_each_format(client, filename):
     assert body["truncated"] is False
     assert body["chunks"] == 1
     assert body["suggestions"][0]["code"] == "02.34.02"
+    assert body["classification"] is None
     assert set(body["suggestions"][0]) == {
         "code",
         "main_group",

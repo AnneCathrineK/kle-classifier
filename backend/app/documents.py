@@ -9,6 +9,9 @@ from dataclasses import dataclass
 from io import BytesIO
 from pathlib import PurePath
 
+from app.classify import Classification, choose
+from app.kle.models import Handlingsfacet
+from app.llm import LLMClient
 from app.retrieval import Retriever, Suggestion
 
 SUPPORTED = (".pdf", ".docx", ".txt")
@@ -36,6 +39,7 @@ class DocumentResult:
     chunks: int
     truncated: bool
     suggestions: list[DocumentSuggestion]
+    classification: Classification | None = None  # None when the LLM step is off
 
 
 def extract_text(filename: str, data: bytes) -> str:
@@ -98,19 +102,40 @@ def classify_document(
     k: int = 5,
     max_chars: int = MAX_CHARS,
     chunk_size: int = CHUNK_CHARS,
+    llm: LLMClient | None = None,
+    actions: list[Handlingsfacet] | None = None,
+    timeout: float = 10.0,
+    llm_candidates: int = 30,
 ) -> DocumentResult:
-    chunks = chunk_text(text[:max_chars], chunk_size)
+    """Rank codes over all chunks; with an LLM, let it pick among the top candidates.
+
+    `suggestions` and `hits` only count each chunk's top PER_CHUNK results, so they are
+    the same with or without the LLM. The LLM gets the (cut) text and a longer list:
+    each chunk's top `llm_candidates`, ranked by their best score.
+    """
+    used = text[:max_chars]
+    chunks = chunk_text(used, chunk_size)
+    per_chunk = max(PER_CHUNK, llm_candidates) if llm else PER_CHUNK
     best: dict[str, Suggestion] = {}
     hits: dict[str, int] = {}
-    for results in retriever.search_many(chunks, PER_CHUNK) if chunks else []:
-        for s in results:
-            hits[s.code] = hits.get(s.code, 0) + 1
+    for results in retriever.search_many(chunks, per_chunk) if chunks else []:
+        for rank, s in enumerate(results):
+            if rank < PER_CHUNK:
+                hits[s.code] = hits.get(s.code, 0) + 1
             if s.code not in best or s.score > best[s.code].score:
                 best[s.code] = s
-    ranked = sorted(best.values(), key=lambda s: s.score, reverse=True)[:k]
+    ranked = sorted(best.values(), key=lambda s: s.score, reverse=True)
+    suggestions = [s for s in ranked if s.code in hits][:k]
+    classification = None
+    if llm is not None and ranked:
+        candidates = ranked[: max(k, llm_candidates)]
+        classification = choose(used, candidates, llm, actions or [], k, timeout)
     return DocumentResult(
         characters=len(text),
         chunks=len(chunks),
         truncated=len(text) > max_chars,
-        suggestions=[DocumentSuggestion(**vars(s), hits=hits[s.code]) for s in ranked],
+        suggestions=[
+            DocumentSuggestion(**vars(s), hits=hits[s.code]) for s in suggestions
+        ],
+        classification=classification,
     )

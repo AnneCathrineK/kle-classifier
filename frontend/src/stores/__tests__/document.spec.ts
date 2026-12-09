@@ -24,6 +24,19 @@ const response: DocumentResult = {
   chunks: 3,
   truncated: false,
   suggestions: [suggestion('02.34.02', 2), suggestion('02.34.00', 1)],
+  classification: null,
+}
+
+const withLLM: DocumentResult = {
+  ...response,
+  classification: {
+    code: '02.34.00',
+    title: 'Titel 02.34.00',
+    action: 'G01',
+    confidence: 'medium',
+    reason: 'Dokumentet handler om en carport.',
+    source: 'llm',
+  },
 }
 
 const file = new File(['tekst'], 'byggesag.pdf', { type: 'application/pdf' })
@@ -42,6 +55,29 @@ describe('toRecommendation', () => {
   it('says when only the start of the document was read', () => {
     expect(toRecommendation({ ...response, truncated: true })?.reason).toContain(
       'Kun starten af dokumentet blev læst.',
+    )
+  })
+
+  it("uses the LLM's choice and keeps the other search results as alternatives", () => {
+    const rec = toRecommendation(withLLM)
+
+    expect(rec?.code).toBe('02.34.00')
+    expect(rec?.action).toBe('G01')
+    expect(rec?.confidence).toBe('medium')
+    expect(rec?.source).toBe('llm')
+    expect(rec?.reason).toBe('Dokumentet handler om en carport.')
+    expect(rec?.alternatives.map((a) => a.code)).toEqual(['02.34.02'])
+  })
+
+  it('keeps as many alternatives when the LLM picks a code outside the list', () => {
+    const outside = { ...withLLM.classification!, code: '02.34.30' }
+    const rec = toRecommendation({ ...withLLM, classification: outside })
+    expect(rec?.alternatives.map((a) => a.code)).toEqual(['02.34.02'])
+  })
+
+  it('adds the truncation note to the LLM reason', () => {
+    expect(toRecommendation({ ...withLLM, truncated: true })?.reason).toBe(
+      'Dokumentet handler om en carport. Kun starten af dokumentet blev læst.',
     )
   })
 
