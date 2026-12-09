@@ -23,6 +23,7 @@ Jinja2==3.1.6
 jiter==0.19.0
 joblib==1.6.0
 kernels==0.19.1
+lxml==6.2.1
 markdown-it-py==4.3.0
 MarkupSafe==3.0.4
 mdurl==0.1.2
@@ -39,9 +40,12 @@ pydantic==2.14.4
 pydantic-settings==2.16.4
 pydantic_core==2.50.5
 Pygments==2.21.0
+pypdf==7.3.1
 pytest==9.2.0
 python-dateutil==4.0.0
+python-docx==1.2.0
 python-dotenv==1.2.4
+python-multipart==0.0.34
 PyYAML==6.0.4
 regex==2026.12.2
 rich==15.0.0

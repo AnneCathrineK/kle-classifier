@@ -31,6 +31,12 @@ KLE classifier: suggests KLE emne codes for a piece of text, e.g. `02.34.02 Bygg
 - `app.retrieval:suggest` is the evaluation entry point (`python -m scripts.evaluate --suggester app.retrieval:suggest`).
 - Tests never load a real model: `tests/fakes.py:fake_embed` (hashed bag of words, normalised) and `tests/conftest.py` fixtures `tiny_index_dir` (3 emner from the sample XML), `retriever`, `catalog`, `client` (injects them via `app.dependency_overrides`, cleared afterwards) and `client_without_data` (for the 503 paths). `TestClient` is used without `with`, so lifespan doesn't run and no real model is loaded.
 
+## Documents
+
+- `POST /api/classify-document` (`app/api/documents.py`, multipart: `file`, optional form field `k` 1–20, default 5) → `{filename, characters, chunks, truncated, suggestions: [{code, main_group, group, title, score, hits}]}`. Search only, no LLM. Errors in Danish: 415 unsupported type, 422 unreadable or no text (e.g. scanned PDF), 413 over 10 MB, 503 no index.
+- `app/documents.py`: `extract_text(filename, data)` by extension (`.pdf` via pypdf, `.docx` via python-docx incl. table cells, `.txt` as UTF-8 with cp1252 fallback); `chunk_text` splits on whitespace into ≤1,000-character chunks; `classify_document` cuts the text at 20,000 characters, searches every chunk in one batch (`Retriever.search_many`, top 10 per chunk) and ranks codes by their best score; `hits` = chunks the code appeared in.
+- Tests: the fictitious `tests/fixtures/byggesag.txt` is the only document fixture; `tests/fakes.py:make_docx`/`make_pdf` build the other formats from it at test time (no binary fixtures in git).
+
 ## LLM step (in progress)
 
 - `app/llm.py`: `LLMClient` protocol (`complete(system, prompt) -> str`), `ClaudeLLM` (Anthropic SDK, default `claude-opus-5-5`, server-side refusal fallback; raises `LLMError` on refusal or `max_tokens`) and `FakeLLM` for tests. `LLMSettings` reads `LLM_ENABLED` (default false) and `LLM_MODEL` from the environment or `backend/.env`; `create_llm()` returns `None` when disabled. Credentials come from `ANTHROPIC_API_KEY` or `ant auth login`.

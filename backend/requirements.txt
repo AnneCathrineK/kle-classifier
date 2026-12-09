@@ -6,3 +6,6 @@ pandas
 pydantic-settings
 pyarrow
 anthropic
+pypdf
+python-docx
+python-multipart

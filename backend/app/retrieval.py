@@ -66,8 +66,14 @@ class Retriever:
         return cls(vectors, meta, embed, info["query_prefix"])
 
     def search(self, text: str, k: int) -> list[Suggestion]:
-        query = self.embed([self.query_prefix + text])[0]
-        scores = self.vectors @ query
+        return self.search_many([text], k)[0]
+
+    def search_many(self, texts: list[str], k: int) -> list[list[Suggestion]]:
+        """The k best emner for each text; all texts are embedded in one batch."""
+        queries = self.embed([self.query_prefix + t for t in texts])
+        return [self._top(self.vectors @ q, k) for q in queries]
+
+    def _top(self, scores: np.ndarray, k: int) -> list[Suggestion]:
         k = min(k, len(scores))
         top = np.argpartition(-scores, k - 1)[:k]
         top = top[np.argsort(-scores[top])]
