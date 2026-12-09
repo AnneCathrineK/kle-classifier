@@ -4,6 +4,7 @@ from fastapi import APIRouter
 from pydantic import BaseModel, Field, StringConstraints
 
 from app.api.deps import RetrieverDep
+from app.api.schemas import SuggestionOut
 
 router = APIRouter(prefix="/api", tags=["suggest"])
 
@@ -11,14 +12,6 @@ router = APIRouter(prefix="/api", tags=["suggest"])
 class SuggestRequest(BaseModel):
     text: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
     k: int = Field(default=5, ge=1, le=20)
-
-
-class SuggestionOut(BaseModel):
-    code: str
-    main_group: str
-    group: str
-    title: str
-    score: float
 
 
 class SuggestResponse(BaseModel):

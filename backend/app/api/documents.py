@@ -1,10 +1,10 @@
-from typing import Annotated, Literal
+from typing import Annotated
 
 from fastapi import APIRouter, File, Form, HTTPException, UploadFile
 from pydantic import BaseModel
 
 from app.api.deps import ActionsDep, LLMDep, LLMSettingsDep, RetrieverDep
-from app.api.suggest import SuggestionOut
+from app.api.schemas import ClassificationOut, SuggestionOut
 from app.documents import UnreadableFile, UnsupportedFile, extract_text
 from app.documents import classify_document as run_classify_document
 
@@ -17,24 +17,14 @@ class DocumentSuggestionOut(SuggestionOut):
     hits: int  # chunks of the document in which this emne was a top result
 
 
-class DocumentClassificationOut(BaseModel):
-    """The LLM's choice for the document; alternatives are in `suggestions`."""
-
-    code: str
-    title: str
-    action: str | None
-    confidence: Literal["high", "medium", "low"]
-    reason: str
-    source: Literal["llm", "search"]  # "search": the LLM gave no answer
-
-
 class DocumentResponse(BaseModel):
     filename: str
     characters: int
     chunks: int
     truncated: bool  # true if only the start of the document was used
     suggestions: list[DocumentSuggestionOut]  # search ranking, best first
-    classification: DocumentClassificationOut | None  # null when the LLM step is off
+    # The LLM's choice (its alternatives are `suggestions`); null when the LLM step is off.
+    classification: ClassificationOut | None
 
 
 @router.post("/classify-document")
@@ -79,9 +69,7 @@ def classify_document(
         chunks=result.chunks,
         truncated=result.truncated,
         suggestions=[DocumentSuggestionOut(**vars(s)) for s in result.suggestions],
-        classification=DocumentClassificationOut(
-            **choice.model_dump(exclude={"alternatives"})
-        )
+        classification=ClassificationOut(**choice.model_dump(exclude={"alternatives"}))
         if choice
         else None,
     )

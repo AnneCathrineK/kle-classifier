@@ -1,10 +1,10 @@
-from typing import Annotated, Literal
+from typing import Annotated
 
 from fastapi import APIRouter
 from pydantic import BaseModel, Field, StringConstraints
 
 from app.api.deps import ActionsDep, LLMDep, LLMSettingsDep, RetrieverDep
-from app.api.suggest import SuggestionOut
+from app.api.schemas import ClassificationOut, SuggestionOut
 from app.classify import classify as run_classify
 
 router = APIRouter(prefix="/api", tags=["classify"])
@@ -17,14 +17,8 @@ class ClassifyRequest(BaseModel):
     k: int = Field(default=5, ge=1, le=20)
 
 
-class ClassifyResponse(BaseModel):
-    code: str
-    title: str
-    action: str | None
-    confidence: Literal["high", "medium", "low"]
-    reason: str
-    source: Literal["llm", "search"]
-    alternatives: list[SuggestionOut]
+class ClassifyResponse(ClassificationOut):
+    alternatives: list[SuggestionOut]  # the other search results, best first
 
 
 @router.post("/classify")
