@@ -25,7 +25,7 @@ defineProps<{
 }
 
 .item.active {
-  background: #e8f0fe;
+  background: var(--color-highlight);
 }
 
 .code {
@@ -36,6 +36,6 @@ defineProps<{
 .path {
   grid-column: 2;
   font-size: 0.85em;
-  color: #555;
+  color: var(--color-text-muted);
 }
 </style>
