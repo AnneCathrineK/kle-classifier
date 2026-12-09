@@ -2,8 +2,8 @@ from pathlib import Path
 
 from app.kle.catalog import load_handlingsfacetter
 from app.kle.parser import parse_handlingsfacetter
-from app.prompts import build_prompt, build_system
-from app.retrieval import Suggestion
+from app.services.prompts import build_prompt, build_system
+from app.services.retrieval import Suggestion
 
 FIXTURES = Path(__file__).parent / "fixtures"
 

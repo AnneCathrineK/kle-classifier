@@ -4,8 +4,8 @@ from fastapi import APIRouter, File, Form, HTTPException, UploadFile
 
 from app.api.deps import ActionsDep, LLMDep, LLMSettingsDep, RetrieverDep
 from app.api.schemas import ClassificationOut, ResponseModel, SuggestionOut
-from app.documents import UnreadableFile, UnsupportedFile, extract_text
-from app.documents import classify_document as run_classify_document
+from app.services.documents import UnreadableFile, UnsupportedFile, extract_text
+from app.services.documents import classify_document as run_classify_document
 
 router = APIRouter(prefix="/api", tags=["documents"])
 

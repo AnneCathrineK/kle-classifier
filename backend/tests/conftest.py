@@ -8,7 +8,7 @@ from app.kle.catalog import SubjectCatalog
 from app.kle.parser import parse_emneplan
 from app.kle.subject_index import build_documents, index_info, save_index
 from app.main import app
-from app.retrieval import Retriever
+from app.services.retrieval import Retriever
 from tests.fakes import fake_embed
 
 FIXTURES = Path(__file__).parent / "fixtures"

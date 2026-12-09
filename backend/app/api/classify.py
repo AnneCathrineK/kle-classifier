@@ -5,7 +5,7 @@ from pydantic import BaseModel, Field, StringConstraints
 
 from app.api.deps import ActionsDep, LLMDep, LLMSettingsDep, RetrieverDep
 from app.api.schemas import ClassificationOut, SuggestionOut
-from app.classify import classify as run_classify
+from app.services.classify import classify as run_classify
 
 router = APIRouter(prefix="/api", tags=["classify"])
 

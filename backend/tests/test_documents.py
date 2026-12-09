@@ -4,16 +4,16 @@ import pytest
 
 from app.api.deps import get_actions, get_llm, get_llm_settings
 from app.core.config import LLMSettings
-from app.documents import (
+from app.kle.parser import parse_handlingsfacetter
+from app.main import app
+from app.services.documents import (
     UnreadableFile,
     UnsupportedFile,
     chunk_text,
     classify_document,
     extract_text,
 )
-from app.kle.parser import parse_handlingsfacetter
-from app.llm import FakeLLM, LLMError
-from app.main import app
+from app.services.llm import FakeLLM, LLMError
 from tests.fakes import make_docx, make_pdf
 
 FIXTURE = Path(__file__).parent / "fixtures" / "byggesag.txt"  # fictitious application

@@ -9,10 +9,10 @@ from dataclasses import dataclass
 from io import BytesIO
 from pathlib import PurePath
 
-from app.classify import Classification, choose
 from app.kle.models import Handlingsfacet
-from app.llm import LLMClient
-from app.retrieval import Retriever, Suggestion
+from app.services.classify import Classification, choose
+from app.services.llm import LLMClient
+from app.services.retrieval import Retriever, Suggestion
 
 SUPPORTED = (".pdf", ".docx", ".txt")
 MAX_CHARS = 20_000  # about 20 chunks; the rest of a long document is ignored

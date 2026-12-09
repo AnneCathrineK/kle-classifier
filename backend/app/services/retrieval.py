@@ -104,5 +104,5 @@ def _default_retriever() -> Retriever:
 
 
 def suggest(text: str, k: int) -> list[str]:
-    """For scripts/evaluate.py: --suggester app.retrieval:suggest"""
+    """For scripts/evaluate.py: --suggester app.services.retrieval:suggest"""
     return [s.code for s in _default_retriever().search(text, k)]

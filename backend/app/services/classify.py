@@ -15,9 +15,9 @@ from typing import Literal
 from pydantic import BaseModel, ValidationError, field_validator
 
 from app.kle.models import Handlingsfacet
-from app.llm import LLMClient, LLMError
-from app.prompts import build_prompt, build_system
-from app.retrieval import Retriever, Suggestion
+from app.services.llm import LLMClient, LLMError
+from app.services.prompts import build_prompt, build_system
+from app.services.retrieval import Retriever, Suggestion
 
 logger = logging.getLogger(__name__)
 

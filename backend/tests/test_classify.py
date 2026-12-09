@@ -5,11 +5,11 @@ from pathlib import Path
 import pytest
 
 from app.api.deps import get_actions, get_llm, get_llm_settings
-from app.classify import classify
 from app.core.config import LLMSettings
 from app.kle.parser import parse_handlingsfacetter
-from app.llm import FakeLLM, LLMError
 from app.main import app
+from app.services.classify import classify
+from app.services.llm import FakeLLM, LLMError
 
 FIXTURES = Path(__file__).parent / "fixtures"
 TEXT = "Ansøgning om byggetilladelse til carport"

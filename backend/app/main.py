@@ -12,8 +12,8 @@ from app.core.config import (
 )
 from app.kle.catalog import SubjectCatalog, load_handlingsfacetter
 from app.kle.subject_index import INFO_FILE
-from app.llm import create_llm
-from app.retrieval import Retriever
+from app.services.llm import create_llm
+from app.services.retrieval import Retriever
 
 logger = logging.getLogger(__name__)
 

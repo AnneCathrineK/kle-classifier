@@ -4,7 +4,7 @@ from types import SimpleNamespace
 import pytest
 
 from app.core.config import LLMSettings
-from app.llm import FakeLLM, HuggingFaceLLM, LLMError, create_llm
+from app.services.llm import FakeLLM, HuggingFaceLLM, LLMError, create_llm
 
 
 def test_disabled_by_default(monkeypatch):
