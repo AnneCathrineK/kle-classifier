@@ -4,7 +4,7 @@ from fastapi import APIRouter
 from pydantic import BaseModel, Field, StringConstraints
 
 from app.api.deps import RetrieverDep
-from app.api.schemas import SuggestionOut
+from app.api.schemas import ResponseModel, SuggestionOut
 
 router = APIRouter(prefix="/api", tags=["suggest"])
 
@@ -14,11 +14,11 @@ class SuggestRequest(BaseModel):
     k: int = Field(default=5, ge=1, le=20)
 
 
-class SuggestResponse(BaseModel):
+class SuggestResponse(ResponseModel):
     suggestions: list[SuggestionOut]
 
 
 @router.post("/suggest")
 def suggest(body: SuggestRequest, retriever: RetrieverDep) -> SuggestResponse:
     results = retriever.search(body.text, body.k)
-    return SuggestResponse(suggestions=[SuggestionOut(**vars(s)) for s in results])
+    return SuggestResponse(suggestions=results)

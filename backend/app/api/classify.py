@@ -38,7 +38,4 @@ def classify(
         timeout=settings.timeout,
         llm_candidates=settings.candidates,
     )
-    return ClassifyResponse(
-        **result.model_dump(exclude={"alternatives"}),
-        alternatives=[SuggestionOut(**vars(s)) for s in result.alternatives],
-    )
+    return ClassifyResponse.model_validate(result)

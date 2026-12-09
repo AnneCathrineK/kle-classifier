@@ -1,10 +1,9 @@
 from typing import Annotated
 
 from fastapi import APIRouter, File, Form, HTTPException, UploadFile
-from pydantic import BaseModel
 
 from app.api.deps import ActionsDep, LLMDep, LLMSettingsDep, RetrieverDep
-from app.api.schemas import ClassificationOut, SuggestionOut
+from app.api.schemas import ClassificationOut, ResponseModel, SuggestionOut
 from app.documents import UnreadableFile, UnsupportedFile, extract_text
 from app.documents import classify_document as run_classify_document
 
@@ -17,7 +16,7 @@ class DocumentSuggestionOut(SuggestionOut):
     hits: int  # chunks of the document in which this emne was a top result
 
 
-class DocumentResponse(BaseModel):
+class DocumentResponse(ResponseModel):
     filename: str
     characters: int
     chunks: int
@@ -62,14 +61,11 @@ def classify_document(
         timeout=settings.timeout,
         llm_candidates=settings.candidates,
     )
-    choice = result.classification
     return DocumentResponse(
         filename=filename,
         characters=result.characters,
         chunks=result.chunks,
         truncated=result.truncated,
-        suggestions=[DocumentSuggestionOut(**vars(s)) for s in result.suggestions],
-        classification=ClassificationOut(**choice.model_dump(exclude={"alternatives"}))
-        if choice
-        else None,
+        suggestions=result.suggestions,
+        classification=result.classification,
     )
