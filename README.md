@@ -59,6 +59,16 @@ LLM_TIMEOUT=10          # seconds; after that the top search result is returned
 
 Sign in with `ant auth login` (or set `ANTHROPIC_API_KEY`). Without the LLM, or when it is slow or fails, the answer is the top search result with `"source": "search"`.
 
+### Documents
+
+`POST /api/classify-document` takes a PDF, DOCX or TXT file (up to 10 MB) and returns the most relevant KLE emner for the whole document:
+
+```sh
+curl -F file=@backend/tests/fixtures/byggesag.txt -F k=5 http://localhost:8000/api/classify-document
+```
+
+Only the first 20,000 characters are used (`truncated: true` says so). Scanned PDFs without a text layer are rejected.
+
 ### Evaluation
 
 Put a labelled evaluation set in `backend/data/eval_set.csv` (not committed) with the columns `text,code,action`, see `backend/tests/fixtures/eval_set_sample.csv`. Then, from `backend/`:

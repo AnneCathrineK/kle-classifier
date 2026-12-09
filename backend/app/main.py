@@ -3,7 +3,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
-from app.api import classify, subjects, suggest
+from app.api import classify, documents, subjects, suggest
 from app.kle.catalog import (
     DEFAULT_EMNEPLAN,
     DEFAULT_HANDLINGSFACETTER,
@@ -57,6 +57,7 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(lifespan=lifespan)
 app.include_router(classify.router)
+app.include_router(documents.router)
 app.include_router(suggest.router)
 app.include_router(subjects.router)
 
