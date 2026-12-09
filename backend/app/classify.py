@@ -7,11 +7,12 @@ instead, so the user always gets an answer within the timeout.
 
 import json
 import logging
+import re
 from concurrent.futures import ThreadPoolExecutor
 from concurrent.futures import TimeoutError as FutureTimeout
 from typing import Literal
 
-from pydantic import BaseModel, ValidationError
+from pydantic import BaseModel, ValidationError, field_validator
 
 from app.kle.models import Handlingsfacet
 from app.llm import LLMClient, LLMError
@@ -21,6 +22,7 @@ from app.retrieval import Retriever, Suggestion
 logger = logging.getLogger(__name__)
 
 Confidence = Literal["high", "medium", "low"]
+EMNE_CODE = re.compile(r"\d\d\.\d\d\.\d\d")
 
 # Shared by all requests. A timed-out call keeps its thread until the SDK's own timeout.
 _executor = ThreadPoolExecutor(max_workers=4, thread_name_prefix="llm")
@@ -33,6 +35,13 @@ class LLMAnswer(BaseModel):
     action: str | None = None
     confidence: Confidence = "low"
     reason: str = ""
+
+    @field_validator("code")
+    @classmethod
+    def strip_title(cls, code: str) -> str:
+        # Models sometimes copy the whole candidate line: "15.20.24 Fleksjob (...)".
+        match = EMNE_CODE.search(code)
+        return match.group() if match else code
 
 
 class Classification(BaseModel):
@@ -52,8 +61,14 @@ def classify(
     actions: list[Handlingsfacet],
     k: int = 5,
     timeout: float = 10.0,
+    llm_candidates: int = 30,
 ) -> Classification:
-    candidates = retriever.search(text, k)
+    """The best emne plus up to k - 1 alternatives (search order).
+
+    The LLM chooses among the top `llm_candidates` search results: the right code is often
+    ranked well below k, and a longer list barely slows the model down.
+    """
+    candidates = retriever.search(text, max(k, llm_candidates) if llm else k)
     if llm is not None:
         answer = _ask(llm, text, candidates, actions, timeout)
         chosen = next((c for c in candidates if answer and c.code == answer.code), None)
@@ -61,7 +76,7 @@ def classify(
             action_codes = {a.code for a in actions}
             return _result(
                 chosen,
-                candidates,
+                candidates[:k],
                 action=answer.action if answer.action in action_codes else None,
                 confidence=answer.confidence,
                 reason=answer.reason,
@@ -71,7 +86,7 @@ def classify(
             logger.warning("LLM chose %r, which is not a candidate", answer.code)
     return _result(
         candidates[0],
-        candidates,
+        candidates[:k],
         action=None,
         confidence="low",
         reason="Bedste match fra søgningen; sprogmodellen gav ikke et svar.",
@@ -114,12 +129,14 @@ def _ask(
 
 def _result(
     chosen: Suggestion,
-    candidates: list[Suggestion],
+    shown: list[Suggestion],
     action: str | None,
     confidence: Confidence,
     reason: str,
     source: Literal["llm", "search"],
 ) -> Classification:
+    """`chosen` plus the best of `shown` as alternatives, k results in total."""
+    alternatives = [c for c in shown if c.code != chosen.code][: len(shown) - 1]
     return Classification(
         code=chosen.code,
         title=chosen.title,
@@ -127,5 +144,5 @@ def _result(
         confidence=confidence,
         reason=reason,
         source=source,
-        alternatives=[c for c in candidates if c.code != chosen.code],
+        alternatives=alternatives,
     )
