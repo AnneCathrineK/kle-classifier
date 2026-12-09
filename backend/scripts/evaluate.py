@@ -1,7 +1,8 @@
 """Evaluate a KLE suggest function against a labelled evaluation set.
 
 Run from backend/:
-    python -m scripts.evaluate --suggester app.kle.keyword_baseline:suggest
+    python -m scripts.evaluate --suggester app.evaluation.search:suggest
+    python -m scripts.evaluate --suggester app.evaluation.keyword_baseline:suggest
     python -m scripts.evaluate --suggester my.module:suggest --eval-set data/eval_set.csv
 
 A suggester is any function `suggest(text: str, k: int) -> list[str]` that returns

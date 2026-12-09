@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 KLE classifier: suggests KLE emne codes for a piece of text, e.g. `02.34.02 Byggetilladelse`, using `sentence-transformers` embeddings. FastAPI backend (`backend/`) serves `POST /api/suggest`; the Vue 3 frontend (`frontend/`) is a search-as-you-type field over it.
 
-Backend layout (`backend/app/`): `main.py` (app + lifespan), `api/` (routers, `deps.py`, shared `schemas.py`; HTTP only), `services/` (search, classification, documents, LLM client, prompts), `kle/` (KLE data: models, parser, catalog, subject index), `core/config.py` (paths and settings). Routers call services; services never import from `api/`.
+Backend layout (`backend/app/`): `main.py` (app + lifespan), `api/` (routers, `deps.py`, shared `schemas.py`; HTTP only), `services/` (search, classification, documents, LLM client, prompts), `kle/` (KLE data: models, parser, catalog, subject index), `core/config.py` (paths and settings), `evaluation/` (suggesters for `scripts/evaluate.py`; not used by the API). Routers call services; services never import from `api/` or `evaluation/`.
 
 ## KLE data pipeline
 
@@ -31,7 +31,6 @@ Backend layout (`backend/app/`): `main.py` (app + lifespan), `api/` (routers, `d
 - API layout: `app/main.py` only creates the app, runs the lifespan (loads catalog and retriever into `app.state` once at startup, plus one warm-up search), includes routers and serves `/api/health`. Each feature is an `APIRouter` in `app/api/<feature>.py` (prefix `/api`) with its own request/response models; models used by more than one router (`SuggestionOut`, `ClassificationOut`) live in `app/api/schemas.py`, and routers never import from each other. Response models inherit `schemas.ResponseModel` (`from_attributes=True`), so endpoints build them straight from the app's dataclasses and models (`SubjectOut.model_validate(detail)`, `SuggestResponse(suggestions=results)`) instead of copying fields. Endpoints get startup data through `app/api/deps.py` (`RetrieverDep`, `CatalogDep`), which answer 503 with a build hint when the data is missing; never read `app.state` in an endpoint. New feature → new router file + `app.include_router(...)`.
 - `POST /api/suggest` (`app/api/suggest.py`): if `data/index/` is missing the app still starts and the endpoint returns 503. Request `{text, k=5}` (`k` 1–20, blank text → 422); response `{suggestions: [{code, main_group, group, title, score}]}`.
 - `GET /api/subjects/{code}` (`app/api/subjects.py`) → `{code, title, breadcrumb: [{code, title}], description}` for any level (hovedgruppe first, the code itself last; `description` is the guidance text, may be empty). Served by `app/kle/catalog.py:SubjectCatalog`, loaded in lifespan from `data/kle_emneplan.jsonl` (not the index, whose metadata has no separate guidance). Unknown code → 404, missing data → 503. Test fixture `catalog` builds it from the sample XML.
-- `app.services.retrieval:suggest` is the evaluation entry point (`python -m scripts.evaluate --suggester app.services.retrieval:suggest`).
 - Tests never load a real model: `tests/fakes.py:fake_embed` (hashed bag of words, normalised) and `tests/conftest.py` fixtures `tiny_index_dir` (3 emner from the sample XML), `retriever`, `catalog`, `client` (injects them via `app.dependency_overrides`, cleared afterwards) and `client_without_data` (for the 503 paths). `TestClient` is used without `with`, so lifespan doesn't run and no real model is loaded.
 
 ## Documents
@@ -51,7 +50,7 @@ Backend layout (`backend/app/`): `main.py` (app + lifespan), `api/` (routers, `d
 ## Evaluation
 
 - `python -m scripts.evaluate --suggester module:function [--eval-set path]` (from `backend/`) prints recall@5/10/20, top-1 accuracy per level (hovedgruppe/gruppe/emne, by code prefix) and latency (mean/p50/p95, after one untimed warm-up call).
-- A suggester is any `suggest(text: str, k: int) -> list[str]` returning emne codes, best first. `app/kle/keyword_baseline.py` is a word-overlap baseline that real models should beat.
+- A suggester is any `suggest(text: str, k: int) -> list[str]` returning emne codes, best first. Suggesters live in `app/evaluation/`: `search:suggest` is the app's embedding search (`Retriever` on `data/index/`, loaded once per process), `keyword_baseline:suggest` a word-overlap baseline that real models should beat.
 - Eval set: `data/eval_set.csv` (git-ignored, real data never committed) with columns `text,code,action`; `code` must be an emne (`NN.NN.NN`), `action` is a handlingsfacet like `G01` or empty. `action` is validated but not scored yet, since suggesters only return emne codes. Format example: `tests/fixtures/eval_set_sample.csv`.
 
 ## How the two halves connect

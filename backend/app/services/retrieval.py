@@ -7,13 +7,11 @@ thousand emner a single matrix-vector product is fast enough; no search library 
 import json
 from collections.abc import Callable
 from dataclasses import dataclass
-from functools import cache
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
 
-from app.core.config import INDEX_DIR
 from app.kle.subject_index import INFO_FILE, META_FILE, VECS_FILE
 
 # Turns texts into L2-normalised vectors, one row per text.
@@ -96,13 +94,3 @@ def _load_model(name: str) -> Embed:
     return lambda texts: model.encode(
         texts, normalize_embeddings=True, convert_to_numpy=True
     )
-
-
-@cache
-def _default_retriever() -> Retriever:
-    return Retriever.from_index(INDEX_DIR)
-
-
-def suggest(text: str, k: int) -> list[str]:
-    """For scripts/evaluate.py: --suggester app.services.retrieval:suggest"""
-    return [s.code for s in _default_retriever().search(text, k)]
