@@ -15,7 +15,9 @@ class SuggestRequest(BaseModel):
 
 
 class SuggestResponse(ResponseModel):
-    suggestions: list[SuggestionOut]
+    """The k best emner for a text."""
+
+    suggestions: list[SuggestionOut] = Field(description="Best first.")
 
 
 @router.post("/suggest")

@@ -15,6 +15,7 @@ repos:
         name: frontend lint (oxlint + eslint)
         language: system
         files: ^frontend/.*\.(vue|ts|mts|tsx|js|mjs)$
+        exclude: ^frontend/src/api-generated/ # generated; oxlint fails when given no lintable file
         entry: >-
           bash -c 'cd frontend && f=("${@#frontend/}") &&
           npx oxlint --fix "${f[@]}" && npx eslint --fix "${f[@]}"' --
@@ -22,4 +23,5 @@ repos:
         name: frontend format (prettier)
         language: system
         files: ^frontend/src/
+        exclude: ^frontend/src/api-generated/
         entry: bash -c 'cd frontend && npx prettier --write --ignore-unknown "${@#frontend/}"' --

@@ -18,7 +18,11 @@ class ClassifyRequest(BaseModel):
 
 
 class ClassifyResponse(ClassificationOut):
-    alternatives: list[SuggestionOut]  # the other search results, best first
+    """The recommended emne for a text, with the other candidates."""
+
+    alternatives: list[SuggestionOut] = Field(
+        description="The other search results, best first."
+    )
 
 
 @router.post("/classify")
