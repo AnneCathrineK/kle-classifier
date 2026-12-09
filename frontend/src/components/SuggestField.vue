@@ -166,14 +166,4 @@ input {
   padding: 0.5rem 0.75rem;
   font-size: 1rem;
 }
-
-.status {
-  margin: 0;
-  color: #555;
-}
-
-.error {
-  margin: 0;
-  color: #b00020;
-}
 </style>

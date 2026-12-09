@@ -79,13 +79,13 @@ const isLow = computed(() => props.result?.confidence === 'low')
 .card {
   margin-top: 1rem;
   padding: 0.75rem 1rem;
-  border: 1px solid #ccc;
-  border-radius: 6px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
 }
 
 .card.low {
-  border-color: #d08700;
-  background: #fff8e6;
+  border-color: var(--color-warning-border);
+  background: var(--color-warning-bg);
 }
 
 header {
@@ -103,17 +103,17 @@ h2 {
 h3 {
   margin: 1rem 0 0.25rem;
   font-size: 0.9rem;
-  color: #555;
+  color: var(--color-text-muted);
 }
 
 .confidence {
   font-size: 0.85rem;
-  color: #555;
+  color: var(--color-text-muted);
 }
 
 .warning {
   margin: 0.5rem 0;
-  color: #7a4f00;
+  color: var(--color-warning-text);
 }
 
 .choice,
@@ -131,7 +131,7 @@ h3 {
 .action {
   display: block;
   font-size: 0.85rem;
-  color: #555;
+  color: var(--color-text-muted);
 }
 
 .reason {
@@ -146,15 +146,5 @@ h3 {
 
 .alternatives li {
   padding: 0.25rem 0;
-}
-
-.status {
-  margin: 0;
-  color: #555;
-}
-
-.error {
-  margin: 0;
-  color: #b00020;
 }
 </style>

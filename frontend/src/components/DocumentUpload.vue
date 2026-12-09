@@ -38,9 +38,4 @@ function onChange(event: Event) {
   gap: 0.25rem;
   margin-top: 1.5rem;
 }
-
-.status {
-  margin: 0;
-  color: #555;
-}
 </style>

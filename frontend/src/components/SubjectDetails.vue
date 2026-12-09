@@ -26,12 +26,12 @@ watch(
         </ol>
       </nav>
       <p v-if="detail.description" class="description">{{ detail.description }}</p>
-      <p v-else class="muted">Ingen beskrivelse fra KL.</p>
+      <p v-else class="status">Ingen beskrivelse fra KL.</p>
     </template>
     <p v-else-if="subjects.errors[code]" class="error" role="alert">
       {{ subjects.errors[code] }}
     </p>
-    <p v-else class="muted">Henter beskrivelse…</p>
+    <p v-else class="status">Henter beskrivelse…</p>
   </section>
 </template>
 
@@ -39,8 +39,8 @@ watch(
 .details {
   margin-top: 1rem;
   padding: 0.75rem 1rem;
-  border: 1px solid #ddd;
-  border-radius: 6px;
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius);
 }
 
 .breadcrumb {
@@ -55,7 +55,7 @@ watch(
 .breadcrumb li + li::before {
   content: '›';
   margin: 0 0.4rem;
-  color: #888;
+  color: var(--color-text-faint);
 }
 
 .breadcrumb li:last-child {
@@ -64,21 +64,11 @@ watch(
 
 .code {
   font-variant-numeric: tabular-nums;
-  color: #555;
+  color: var(--color-text-muted);
 }
 
 .description {
   margin: 0;
   white-space: pre-line; /* KL's guidance uses line breaks for paragraphs and lists */
-}
-
-.muted {
-  margin: 0;
-  color: #555;
-}
-
-.error {
-  margin: 0;
-  color: #b00020;
 }
 </style>

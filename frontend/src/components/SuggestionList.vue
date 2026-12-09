@@ -35,8 +35,8 @@ const emit = defineEmits<{
   margin: 0.25rem 0 0;
   padding: 0;
   list-style: none;
-  border: 1px solid #ccc;
-  border-radius: 6px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
   overflow: hidden;
 }
 </style>
