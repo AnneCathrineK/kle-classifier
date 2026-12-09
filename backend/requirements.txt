@@ -1,11 +1,11 @@
 fastapi
 uvicorn[standard]
 sentence-transformers
+huggingface_hub
 numpy
 pandas
 pydantic-settings
 pyarrow
-anthropic
 pypdf
 python-docx
 python-multipart

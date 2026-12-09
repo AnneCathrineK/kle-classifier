@@ -9,7 +9,7 @@ services:
       - path: backend/.env # LLM_ENABLED etc.; optional
         required: false
     environment:
-      - ANTHROPIC_API_KEY # passed on from your shell if set
+      - HF_TOKEN # passed on from your shell if set (LLM step and model downloads)
     volumes:
       - kle-data:/app/data
       - model-cache:/cache/huggingface
