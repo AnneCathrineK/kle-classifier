@@ -69,6 +69,21 @@ def classify(
     ranked well below k, and a longer list barely slows the model down.
     """
     candidates = retriever.search(text, max(k, llm_candidates) if llm else k)
+    return choose(text, candidates, llm, actions, k, timeout)
+
+
+def choose(
+    text: str,
+    candidates: list[Suggestion],
+    llm: LLMClient | None,
+    actions: list[Handlingsfacet],
+    k: int = 5,
+    timeout: float = 10.0,
+) -> Classification:
+    """Let the LLM pick among ranked candidates; the top candidate if it can't.
+
+    Returns the choice plus the best k - 1 other candidates as alternatives.
+    """
     if llm is not None:
         answer = _ask(llm, text, candidates, actions, timeout)
         chosen = next((c for c in candidates if answer and c.code == answer.code), None)

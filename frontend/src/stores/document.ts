@@ -4,12 +4,24 @@ import { ref } from 'vue'
 import { classifyDocument } from '../api/classifier'
 import type { DocumentResult, Recommendation } from '../types/kle'
 
-/** The top emne of a document as a card: the best code, with the others as alternatives. */
+/**
+ * A document's result as a card. With the LLM step on, its choice, with the best other search
+ * results as alternatives; otherwise the best search result, with the others as alternatives.
+ */
 export function toRecommendation(result: DocumentResult): Recommendation | null {
+  const truncated = result.truncated ? ' Kun starten af dokumentet blev læst.' : ''
+  const choice = result.classification
+  if (choice) {
+    const others = result.suggestions.filter((s) => s.code !== choice.code)
+    return {
+      ...choice,
+      reason: choice.reason + truncated,
+      alternatives: others.slice(0, Math.max(result.suggestions.length - 1, 0)),
+    }
+  }
   const [top, ...rest] = result.suggestions
   if (!top) return null
-  let reason = `Fundet i ${top.hits} af ${result.chunks} dele af dokumentet.`
-  if (result.truncated) reason += ' Kun starten af dokumentet blev læst.'
+  const reason = `Fundet i ${top.hits} af ${result.chunks} dele af dokumentet.${truncated}`
   return {
     code: top.code,
     title: top.title,

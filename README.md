@@ -74,7 +74,7 @@ Sign in with `hf auth login` (or set `HF_TOKEN`); the token needs the "Make call
 
 ### Documents
 
-`POST /api/classify-document` takes a PDF, DOCX or TXT file (up to 10 MB) and returns the most relevant KLE emner for the whole document:
+`POST /api/classify-document` takes a PDF, DOCX or TXT file (up to 10 MB) and returns the most relevant KLE emner for the whole document (`suggestions`) and, when the LLM step is enabled, the model's choice among the top 30 with a handlingsfacet, confidence and reason (`classification`, otherwise `null`):
 
 ```sh
 curl -F file=@backend/tests/fixtures/byggesag.txt -F k=5 http://localhost:8000/api/classify-document

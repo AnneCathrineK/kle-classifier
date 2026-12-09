@@ -45,6 +45,7 @@ describe('DocumentUpload', () => {
       chunks: 1,
       truncated: false,
       suggestions: [],
+      classification: null,
     })
     await flushPromises()
 
