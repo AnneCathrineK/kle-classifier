@@ -6,10 +6,8 @@ services:
   backend:
     build: ./backend
     env_file:
-      - path: backend/.env # LLM_ENABLED etc.; optional
+      - path: backend/.env # LLM_ENABLED, HF_TOKEN etc.; see backend/.env.example
         required: false
-    environment:
-      - HF_TOKEN # passed on from your shell if set (LLM step and model downloads)
     volumes:
       - kle-data:/app/data
       - model-cache:/cache/huggingface
