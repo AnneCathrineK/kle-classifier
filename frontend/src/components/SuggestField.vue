@@ -4,6 +4,7 @@ import { computed, onBeforeUnmount, ref, useId, watch } from 'vue'
 import { useClassificationStore } from '../stores/classification'
 import { useRecommendationStore } from '../stores/recommendation'
 import type { SuggestionRow } from '../types/kle'
+import ActionLabel from './ActionLabel.vue'
 import SuggestionList from './SuggestionList.vue'
 
 const SEARCH_DELAY_MS = 300
@@ -156,6 +157,14 @@ onBeforeUnmount(stopTimers)
     <p v-else-if="store.error && open" class="error" role="alert">{{ store.error }}</p>
     <p v-else-if="showEmpty" class="status">Ingen forslag</p>
 
+    <!-- Above the list: it follows from the text, so it goes for every row. -->
+    <ActionLabel
+      v-if="showList && recommendation.result?.action"
+      class="action-line"
+      :code="recommendation.result.action"
+      :title="recommendation.result.action_title"
+    />
+
     <SuggestionList
       v-if="showList"
       :id="listId"
@@ -192,5 +201,9 @@ input {
   flex: 1;
   padding: 0.5rem 0.75rem;
   font-size: 1rem;
+}
+
+.action-line {
+  margin-top: 0.5rem;
 }
 </style>

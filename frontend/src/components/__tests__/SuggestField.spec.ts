@@ -224,7 +224,18 @@ describe('SuggestField', () => {
 
     const options = wrapper.findAll('[role="option"]')
     expect(options.map((o) => o.get('.code').text())).toEqual(['02.34.00', '02.34.02'])
-    expect(options[0]?.text()).toContain('Handlingsfacet: G01 Generelle sager')
+    expect(wrapper.get('.action').text()).toBe('Handlingsfacet: G01 Generelle sager')
+  })
+
+  it('shows no handlingsfacet when the LLM gave none', async () => {
+    vi.mocked(classify).mockResolvedValue({ ...recommended, action: null, action_title: null })
+    const wrapper = mountField()
+    await search(wrapper, 'carport')
+    vi.advanceTimersByTime(5000)
+    await flushPromises()
+
+    expect(wrapper.findAll('[role="option"]')).toHaveLength(2)
+    expect(wrapper.find('.action').exists()).toBe(false)
   })
 
   it('keeps the same emne highlighted when the LLM reorders the list', async () => {

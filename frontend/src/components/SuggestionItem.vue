@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import type { SuggestionRow } from '../types/kle'
-import ActionLabel from './ActionLabel.vue'
 
 defineProps<{
   suggestion: SuggestionRow
@@ -18,12 +17,6 @@ defineProps<{
   >
     <span class="code">{{ suggestion.code }}</span>
     <span class="title">{{ suggestion.title }}</span>
-    <ActionLabel
-      v-if="suggestion.action"
-      class="action-line"
-      :code="suggestion.action"
-      :title="suggestion.action_title"
-    />
     <span class="path">{{ suggestion.main_group }} › {{ suggestion.group }}</span>
   </li>
 </template>
@@ -53,12 +46,6 @@ defineProps<{
 .code {
   font-variant-numeric: tabular-nums;
   font-weight: 600;
-}
-
-.action-line {
-  grid-column: 2;
-  justify-self: start; /* as wide as its text */
-  margin: 0.15rem 0;
 }
 
 .path {

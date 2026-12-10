@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 
 import { useClassificationStore } from '../stores/classification'
-import type { Recommendation } from '../types/kle'
+import type { Recommendation, SubjectRef } from '../types/kle'
 import ActionLabel from './ActionLabel.vue'
 
 const props = withDefaults(
@@ -22,6 +22,10 @@ const props = withDefaults(
 const classification = useClassificationStore()
 const rows = computed(() => (props.result ? [props.result, ...props.result.alternatives] : []))
 const isLow = computed(() => props.result?.confidence === 'low')
+
+function isSelected(row: SubjectRef) {
+  return row.code === classification.selected?.code
+}
 </script>
 
 <template>
@@ -30,14 +34,21 @@ const isLow = computed(() => props.result?.confidence === 'low')
     <p v-else-if="error" class="error" role="alert">{{ error }}</p>
 
     <template v-else-if="result">
+      <!-- On top: it follows from the document, so it goes for every row. -->
+      <ActionLabel
+        v-if="result.action"
+        class="action-line"
+        :code="result.action"
+        :title="result.action_title"
+      />
       <!-- Real buttons, so the rows also work with the keyboard. -->
       <button
         v-for="row in rows"
         :key="row.code"
         type="button"
         class="row"
-        :class="{ selected: row.code === classification.selected?.code }"
-        :aria-pressed="row.code === classification.selected?.code"
+        :class="{ selected: isSelected(row) }"
+        :aria-pressed="isSelected(row)"
         data-keep-selection
         @click="classification.select(row)"
         @mouseenter="classification.preview(row)"
@@ -46,9 +57,6 @@ const isLow = computed(() => props.result?.confidence === 'low')
         @blur="classification.preview(null)"
       >
         <strong>{{ row.code }}</strong> {{ row.title }}
-        <span v-if="row === result && result.action" class="action-line">
-          <ActionLabel :code="result.action" :title="result.action_title" />
-        </span>
       </button>
     </template>
   </section>
@@ -91,7 +99,7 @@ const isLow = computed(() => props.result?.confidence === 'low')
 }
 
 .action-line {
-  display: block; /* a div isn't allowed inside a button */
-  margin-top: 0.25rem;
+  display: block;
+  margin-bottom: 0.5rem;
 }
 </style>
