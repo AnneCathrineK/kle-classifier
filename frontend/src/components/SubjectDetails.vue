@@ -19,9 +19,9 @@ watch(
   <section class="details" aria-live="polite">
     <template v-if="detail">
       <nav aria-label="Placering i KLE">
-        <ol class="breadcrumb">
-          <li v-for="crumb in detail.breadcrumb" :key="crumb.code">
-            <span class="code">{{ crumb.code }}</span> {{ crumb.title }}
+        <ol class="hierarchy">
+          <li v-for="level in detail.hierarchy" :key="level.code">
+            <span class="code">{{ level.code }}</span> {{ level.title }}
           </li>
         </ol>
       </nav>
@@ -43,7 +43,7 @@ watch(
   border-radius: var(--radius);
 }
 
-.breadcrumb {
+.hierarchy {
   display: flex;
   flex-wrap: wrap;
   margin: 0 0 0.5rem;
@@ -52,13 +52,13 @@ watch(
   font-size: 0.9em;
 }
 
-.breadcrumb li + li::before {
+.hierarchy li + li::before {
   content: '›';
   margin: 0 0.4rem;
   color: var(--color-text-faint);
 }
 
-.breadcrumb li:last-child {
+.hierarchy li:last-child {
   font-weight: 600;
 }
 

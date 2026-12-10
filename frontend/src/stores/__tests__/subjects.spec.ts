@@ -10,7 +10,7 @@ vi.mock('../../api/classifier')
 const byggetilladelse: SubjectDetail = {
   code: '02.34.02',
   title: 'Byggetilladelse',
-  breadcrumb: [
+  hierarchy: [
     { code: '02', title: 'Byggeri' },
     { code: '02.34', title: 'Byggetilladelse og anmeldelse om byggearbejde' },
     { code: '02.34.02', title: 'Byggetilladelse' },

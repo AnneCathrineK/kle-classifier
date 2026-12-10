@@ -38,8 +38,7 @@ class HuggingFaceLLM:
 
         self.model = model
         self._api_errors = (HfHubHTTPError, InferenceTimeoutError)
-        # Token from HF_TOKEN or `hf auth login`. The client doesn't retry, so a slow
-        # answer can't arrive after the caller has given up.
+
         self.client = InferenceClient(model, provider=provider, timeout=timeout)
 
     def complete(self, system: str, prompt: str) -> str:
@@ -50,13 +49,8 @@ class HuggingFaceLLM:
                     {"role": "user", "content": prompt},
                 ],
                 max_tokens=self.MAX_TOKENS,
-                # Low: the same text should get the same classification.
-                temperature=0.2,
-                # Some models (e.g. Qwen3.5) think by default, which is slow and not
-                # needed to pick among a few candidates. The router ignores the
-                # chat_template_kwargs switch from model cards; this one works.
+                temperature=0.2,  # Low: the same text should get the same classification.
                 extra_body={"reasoning": {"enabled": False}},
-                # Without it some models (e.g. Qwen3.5) stop just before the closing brace.
                 response_format={"type": "json_object"},
             )
         except self._api_errors as e:  # HTTP errors (incl. no credits) and timeouts

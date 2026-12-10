@@ -36,11 +36,8 @@ class LLMSettings(BaseSettings):
     )
 
     enabled: bool = False
-    # Best Danish score among small models on Inference Providers (EuroEval, 2026-04);
-    # a mixture of experts with 4B active parameters, so it answers quickly.
+
     model: str = "google/gemma-4-26B-A4B-it"
-    provider: str = "auto"  # or a specific one, e.g. "deepinfra"
+    provider: str = "auto"
     timeout: float = 10.0  # seconds before /api/classify falls back to search
-    # Search results the LLM chooses among. Measured on data/eval_set.csv (2026-12-09):
-    # 5 → 10/20 correct, 15 → 13/20, 30 → 15/20, at about the same speed.
-    candidates: int = 30
+    candidates: int = 30  # Search results the LLM chooses among

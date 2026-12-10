@@ -24,8 +24,8 @@ function onChange(event: Event) {
       Upload dokument
     </button>
     (PDF, DOCX eller TXT)
-    <!-- Hidden: the browser's own file button always says "no file chosen" next to it, as
-         onChange resets the input. -->
+    <!-- Hidden and opened by the button above. The browser's own version would always say
+       "No file chosen", because onChange empties the input after each upload. -->
     <input ref="fileInput" type="file" accept=".pdf,.docx,.txt" hidden @change="onChange" />
     <p v-if="store.filename" class="filename">
       Dokument: <strong>{{ store.filename }}</strong>

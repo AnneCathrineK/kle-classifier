@@ -11,7 +11,7 @@ vi.mock('../../api/classifier')
 const byggetilladelse: SubjectDetail = {
   code: '02.34.02',
   title: 'Byggetilladelse',
-  breadcrumb: [
+  hierarchy: [
     { code: '02', title: 'Byggeri' },
     { code: '02.34', title: 'Byggetilladelse og anmeldelse om byggearbejde' },
     { code: '02.34.02', title: 'Byggetilladelse' },
@@ -30,13 +30,13 @@ describe('SubjectDetails', () => {
     vi.mocked(getSubject).mockReset()
   })
 
-  it('shows the breadcrumb and description', async () => {
+  it('shows the hierarchy and description', async () => {
     vi.mocked(getSubject).mockResolvedValue(byggetilladelse)
     const wrapper = mountDetails('02.34.02')
     await flushPromises()
 
-    const crumbs = wrapper.findAll('.breadcrumb li').map((li) => li.text())
-    expect(crumbs).toEqual([
+    const levels = wrapper.findAll('.hierarchy li').map((li) => li.text())
+    expect(levels).toEqual([
       '02 Byggeri',
       '02.34 Byggetilladelse og anmeldelse om byggearbejde',
       '02.34.02 Byggetilladelse',

@@ -10,7 +10,6 @@ defineProps<{ code: string; title?: string | null }>()
 </template>
 
 <style scoped>
-/* Plain text on purpose: with a border or background it looks like a button. */
 .action {
   font-size: 0.9rem;
 }
