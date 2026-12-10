@@ -31,7 +31,7 @@ function mountCard(props: {
   result?: Recommendation | null
   loading?: boolean
   error?: string
-  heading?: string
+  loadingText?: string
 }) {
   const pinia = createPinia()
   setActivePinia(pinia)
@@ -44,16 +44,13 @@ function mountCard(props: {
 describe('RecommendationCard', () => {
   beforeEach(() => vi.clearAllMocks())
 
-  it('shows the recommendation with its reason and alternatives', () => {
+  it('shows the recommendation with its handlingsfacet and alternatives', () => {
     const wrapper = mountCard({ result })
 
-    expect(wrapper.text()).toContain('02.34.02 Byggetilladelse')
-    expect(wrapper.text()).toContain('Handlingsfacet G01 Generelle sager')
-    expect(wrapper.text()).toContain('Høj sikkerhed')
-    expect(wrapper.text()).toContain('Sagen er en ansøgning om byggetilladelse.')
+    expect(wrapper.get('.choice').text()).toContain('02.34.02 Byggetilladelse')
+    expect(wrapper.get('.action').text()).toBe('Handlingsfacet G01 Generelle sager')
     expect(wrapper.get('.alternatives').text()).toContain('02.34.24')
     expect(wrapper.classes()).not.toContain('low')
-    expect(wrapper.find('.warning').exists()).toBe(false)
   })
 
   it('selects the recommendation or an alternative', async () => {
@@ -68,39 +65,30 @@ describe('RecommendationCard', () => {
     expect(classification.selected?.code).toBe('02.34.24')
   })
 
-  it('warns when the model is unsure', () => {
-    const wrapper = mountCard({ result: { ...result, confidence: 'low' } })
-
-    expect(wrapper.classes()).toContain('low')
-    expect(wrapper.text()).toContain('Lav sikkerhed')
-    expect(wrapper.get('.warning').text()).toContain('Forslaget er usikkert')
-  })
-
-  it('says so when the result is only the top search result', () => {
-    const wrapper = mountCard({
-      result: { ...result, confidence: 'low', source: 'search', reason: 'Bedste match' },
-    })
-
-    expect(wrapper.get('.warning').text()).toContain('Sprogmodellen gav ikke et svar')
-    expect(wrapper.text()).not.toContain('Bedste match') // the backend's generic reason
+  it('marks an unsure result', () => {
+    expect(mountCard({ result: { ...result, confidence: 'low' } }).classes()).toContain('low')
+    // The search's fallback when the LLM gave no answer is always low.
+    const fallback = { ...result, confidence: 'low' as const, source: 'search' as const }
+    expect(mountCard({ result: fallback }).classes()).toContain('low')
   })
 
   it('shows loading and error states', () => {
-    expect(mountCard({ loading: true }).text()).toContain('Finder det bedste forslag')
+    expect(mountCard({ loading: true }).text()).toBe('Søger…')
+    expect(mountCard({ loading: true, loadingText: 'Læser dokumentet…' }).text()).toBe(
+      'Læser dokumentet…',
+    )
     expect(mountCard({ error: 'Serverfejl (500)' }).get('[role="alert"]').text()).toBe(
       'Serverfejl (500)',
     )
   })
 
-  it('shows a document result without a confidence label', () => {
+  it('shows a document result without a handlingsfacet or warning', () => {
     const wrapper = mountCard({
-      result: { ...result, confidence: null, source: 'document', reason: 'Fundet i 2 af 3 dele.' },
-      heading: 'Anbefalet KLE-emne for dokumentet',
+      result: { ...result, action: null, action_title: null, confidence: null, source: 'document' },
     })
 
-    expect(wrapper.get('h2').text()).toBe('Anbefalet KLE-emne for dokumentet')
-    expect(wrapper.find('.confidence').exists()).toBe(false)
-    expect(wrapper.text()).toContain('Fundet i 2 af 3 dele.')
+    expect(wrapper.text()).toContain('02.34.02 Byggetilladelse')
+    expect(wrapper.find('.action').exists()).toBe(false)
     expect(wrapper.classes()).not.toContain('low')
   })
 })

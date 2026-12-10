@@ -170,10 +170,10 @@ describe('SuggestField', () => {
     expect(wrapper.text()).toContain('Ingen forslag')
   })
 
-  it('asks for a recommendation with the Foreslå button', async () => {
+  it('asks for a recommendation with the Søg button', async () => {
     const wrapper = mountField()
     const button = wrapper.get('button')
-    expect(button.text()).toBe('Foreslå')
+    expect(button.text()).toBe('Søg')
     expect(button.attributes('disabled')).toBeDefined()
 
     await wrapper.get('input').setValue('  carport  ')
