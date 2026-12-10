@@ -4,25 +4,17 @@ import { computed } from 'vue'
 import { useClassificationStore } from '../stores/classification'
 import type { Recommendation } from '../types/kle'
 
-const CONFIDENCE_LABELS = {
-  high: 'Høj sikkerhed',
-  medium: 'Middel sikkerhed',
-  low: 'Lav sikkerhed',
-}
-
 const props = withDefaults(
   defineProps<{
     result: Recommendation | null
     loading?: boolean
     error?: string | null
-    heading?: string
     loadingText?: string
   }>(),
   {
     loading: false,
     error: null,
-    heading: 'Anbefalet KLE-emne',
-    loadingText: 'Finder det bedste forslag…',
+    loadingText: 'Søger…',
   },
 )
 
@@ -36,21 +28,6 @@ const isLow = computed(() => props.result?.confidence === 'low')
     <p v-else-if="error" class="error" role="alert">{{ error }}</p>
 
     <template v-else-if="result">
-      <header>
-        <h2>{{ heading }}</h2>
-        <span v-if="result.confidence" class="confidence">{{
-          CONFIDENCE_LABELS[result.confidence]
-        }}</span>
-      </header>
-
-      <p v-if="isLow" class="warning" role="note">
-        <template v-if="result.source === 'search'">
-          Sprogmodellen gav ikke et svar, så dette er bare det bedste søgeresultat.
-        </template>
-        <template v-else>Forslaget er usikkert.</template>
-        Kontrollér koden, eller vælg et af alternativerne.
-      </p>
-
       <div class="choice">
         <div>
           <strong>{{ result.code }}</strong> {{ result.title }}
