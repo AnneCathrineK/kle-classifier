@@ -13,8 +13,6 @@ const SEARCH_DELAY_MS = 300
 const RECOMMEND_DELAY_MS = 5000 // each call costs credits, so wait until typing has stopped
 const MIN_CHARS = 3
 
-const emit = defineEmits<{ select: [suggestion: SuggestionRow] }>()
-
 const store = useClassificationStore()
 const recommendation = useRecommendationStore()
 const documentStore = useDocumentStore()
@@ -119,9 +117,7 @@ function activate(index: number) {
 /** Keep the row's details on screen. The list stays open, so others can be compared. */
 function choose(index: number) {
   const row = rows.value[index]
-  if (!row) return
-  store.select(row)
-  emit('select', row)
+  if (row) store.select(row)
 }
 
 /** Ask the LLM without waiting for the delay. */

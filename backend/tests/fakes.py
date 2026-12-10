@@ -68,3 +68,15 @@ def make_pdf(text: str) -> bytes:
     pdf += b"trailer\n<< /Size %d /Root 1 0 R >>\n" % (len(objects) + 1)
     pdf += b"startxref\n%d\n%%%%EOF\n" % xref
     return pdf
+
+
+class FakeLLM:
+    """Returns a fixed reply and records every call; stands in for an LLMClient."""
+
+    def __init__(self, reply: str = ""):
+        self.reply = reply
+        self.calls: list[tuple[str, str]] = []
+
+    def complete(self, system: str, prompt: str) -> str:
+        self.calls.append((system, prompt))
+        return self.reply

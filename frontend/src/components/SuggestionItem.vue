@@ -1,20 +1,22 @@
 <script setup lang="ts">
+import { computed } from 'vue'
+
 import type { SuggestionRow } from '../types/kle'
 
-defineProps<{
+const props = defineProps<{
   suggestion: SuggestionRow
   active: boolean // highlighted by mouse or arrow keys
   selected: boolean // clicked; its details stay on screen
 }>()
+
+// Only when the LLM itself is unsure. The search fallback (LLM off or failed) is always "low".
+const low = computed(
+  () => props.suggestion.source === 'llm' && props.suggestion.confidence === 'low',
+)
 </script>
 
 <template>
-  <li
-    role="option"
-    :aria-selected="active"
-    class="item"
-    :class="{ active, selected, low: suggestion.confidence === 'low' }"
-  >
+  <li role="option" :aria-selected="active" class="item" :class="{ active, selected, low }">
     <span class="code">{{ suggestion.code }}</span>
     <span class="title">{{ suggestion.title }}</span>
     <span class="path">{{ suggestion.main_group }} › {{ suggestion.group }}</span>

@@ -9,7 +9,8 @@ from app.core.config import LLMSettings
 from app.kle.parser import parse_handlingsfacetter
 from app.main import app
 from app.services.classify import classify
-from app.services.llm import FakeLLM, LLMError
+from app.services.llm import LLMError
+from tests.fakes import FakeLLM
 
 FIXTURES = Path(__file__).parent / "fixtures"
 TEXT = "Ansøgning om byggetilladelse til carport"
@@ -42,10 +43,10 @@ class FailingLLM:
 
 
 class BrokenLLM:
-    """Like the SDK without credentials: fails with a non-LLMError."""
+    """Like the client without a token: fails with a non-LLMError."""
 
     def complete(self, system, prompt):
-        raise TypeError("Could not resolve authentication method")
+        raise ValueError("You must provide an api_key")
 
 
 def test_uses_the_llm_choice(retriever, actions):

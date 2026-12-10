@@ -132,7 +132,7 @@ def _ask(
         logger.warning("LLM failed: %s", e)
         return None
     except Exception:
-        # E.g. no credentials: the SDK raises TypeError before sending anything.
+        # E.g. no token: the client raises ValueError before sending anything.
         logger.exception("LLM call raised an unexpected error")
         return None
     try:

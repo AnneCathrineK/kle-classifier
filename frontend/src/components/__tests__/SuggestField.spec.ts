@@ -142,7 +142,6 @@ describe('SuggestField', () => {
     await input.trigger('keydown', { key: 'Enter' })
 
     expect(useClassificationStore().selected).toEqual(results[1])
-    expect(wrapper.emitted('select')).toEqual([[results[1]]])
   })
 
   it('selects with a click and keeps the list open', async () => {
@@ -336,6 +335,17 @@ describe('SuggestField', () => {
 
     const options = wrapper.findAll('[role="option"]')
     expect(options.map((o) => o.classes('low'))).toEqual([true, false])
+  })
+
+  it('does not mark the search fallback as unsure, e.g. when the LLM is off', async () => {
+    vi.mocked(classify).mockResolvedValue({ ...recommended, confidence: 'low', source: 'search' })
+    const wrapper = mountField()
+    await search(wrapper, 'carport')
+    vi.advanceTimersByTime(5000)
+    await flushPromises()
+
+    expect(codes(wrapper)[0]).toBe('02.34.00')
+    expect(wrapper.find('.item.low').exists()).toBe(false)
   })
 
   it('replaces the text and its suggestions with an uploaded document', async () => {

@@ -26,21 +26,9 @@ export type DocumentResult = Schemas['DocumentResponse']
 /** A KLE code with its title; enough to select it and show its details. */
 export type SubjectRef = Pick<Suggestion, 'code' | 'title'>
 
-/** A row in the suggestion list: a search result or the LLM's choice (with its confidence). */
-export type SuggestionRow = Omit<Suggestion, 'score'> & {
-  confidence?: Classification['confidence'] | null
-}
+/** A row in the suggestion list: a search result or the chosen emne (with who chose it). */
+export type SuggestionRow = Omit<Suggestion, 'score'> &
+  Partial<Pick<Classification, 'confidence' | 'source'>>
 
-/** A document's result in the same form as a Classification, so the list can show either. */
-export interface Recommendation {
-  code: string
-  main_group: string
-  group: string
-  title: string
-  action: string | null
-  action_title: string | null
-  confidence: Classification['confidence'] | null // null: no judgement (documents)
-  reason: string
-  source: Classification['source'] | 'document'
-  alternatives: Suggestion[]
-}
+/** A document's result in the same form as a text's, so the list can show either. */
+export type Recommendation = Omit<Classification, 'reason'>

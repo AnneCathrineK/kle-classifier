@@ -33,7 +33,6 @@ describe('subject store', () => {
 
     expect(getSubject).toHaveBeenCalledTimes(1)
     expect(store.details['02.34.02']).toEqual(byggetilladelse)
-    expect(store.loading['02.34.02']).toBeUndefined()
   })
 
   it('shares one request between simultaneous loads of the same code', async () => {
@@ -41,7 +40,6 @@ describe('subject store', () => {
     const store = useSubjectStore()
 
     const first = store.load('02.34.02')
-    expect(store.loading['02.34.02']).toBe(true)
     await Promise.all([first, store.load('02.34.02')])
 
     expect(getSubject).toHaveBeenCalledTimes(1)

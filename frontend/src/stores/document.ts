@@ -5,34 +5,27 @@ import { classifyDocument } from '../api/classifier'
 import type { DocumentResult, Recommendation } from '../types/kle'
 
 /**
- * A document's result as a recommendation. With the LLM step on, its choice, with the best other search
- * results as alternatives; otherwise the best search result, with the others as alternatives.
+ * A document's result as a recommendation. With the LLM step on, its choice, with the best
+ * other search results as alternatives; otherwise the search results, best first.
  */
 export function toRecommendation(result: DocumentResult): Recommendation | null {
-  const truncated = result.truncated ? ' Kun starten af dokumentet blev læst.' : ''
   const choice = result.classification
   if (choice) {
     const others = result.suggestions.filter((s) => s.code !== choice.code)
     return {
       ...choice,
-      reason: choice.reason + truncated,
       alternatives: others.slice(0, Math.max(result.suggestions.length - 1, 0)),
     }
   }
-  const [top, ...rest] = result.suggestions
+  const [top, ...alternatives] = result.suggestions
   if (!top) return null
-  const reason = `Fundet i ${top.hits} af ${result.chunks} dele af dokumentet.${truncated}`
   return {
-    code: top.code,
-    main_group: top.main_group,
-    group: top.group,
-    title: top.title,
+    ...top,
     action: null,
     action_title: null,
-    confidence: null,
-    reason,
-    source: 'document',
-    alternatives: rest,
+    confidence: 'low',
+    source: 'search',
+    alternatives,
   }
 }
 
@@ -41,6 +34,8 @@ export const useDocumentStore = defineStore('document', () => {
   /** The uploaded file; null when the user is working with text instead. */
   const filename = ref<string | null>(null)
   const result = ref<Recommendation | null>(null)
+  /** True if the document was too long and only its start was read. */
+  const truncated = ref(false)
   const loading = ref(false)
   const error = ref<string | null>(null)
 
@@ -53,12 +48,16 @@ export const useDocumentStore = defineStore('document', () => {
     controller = current
     filename.value = file.name
     result.value = null
+    truncated.value = false
     error.value = null
     loading.value = true
 
     try {
       const data = await classifyDocument(file, current.signal)
-      if (controller === current) result.value = toRecommendation(data)
+      if (controller === current) {
+        result.value = toRecommendation(data)
+        truncated.value = data.truncated
+      }
     } catch (e) {
       if (controller === current) error.value = e instanceof Error ? e.message : 'Ukendt fejl'
     } finally {
@@ -72,9 +71,10 @@ export const useDocumentStore = defineStore('document', () => {
     controller = null
     filename.value = null
     result.value = null
+    truncated.value = false
     loading.value = false
     error.value = null
   }
 
-  return { filename, result, loading, error, upload, clear }
+  return { filename, result, truncated, loading, error, upload, clear }
 })
