@@ -232,6 +232,18 @@
             "title": "Action",
             "description": "Handlingsfacet code, e.g. \"G01\"."
           },
+          "action_title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Action Title",
+            "description": "Handlingsfacet title, e.g. \"Generelle sager\"; null with action."
+          },
           "confidence": {
             "type": "string",
             "enum": [
@@ -261,6 +273,7 @@
           "code",
           "title",
           "action",
+          "action_title",
           "confidence",
           "reason",
           "source"
@@ -311,6 +324,18 @@
             "title": "Action",
             "description": "Handlingsfacet code, e.g. \"G01\"."
           },
+          "action_title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Action Title",
+            "description": "Handlingsfacet title, e.g. \"Generelle sager\"; null with action."
+          },
           "confidence": {
             "type": "string",
             "enum": [
@@ -348,6 +373,7 @@
           "code",
           "title",
           "action",
+          "action_title",
           "confidence",
           "reason",
           "source",

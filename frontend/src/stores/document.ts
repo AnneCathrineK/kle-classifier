@@ -26,6 +26,7 @@ export function toRecommendation(result: DocumentResult): Recommendation | null 
     code: top.code,
     title: top.title,
     action: null,
+    action_title: null,
     confidence: null,
     reason,
     source: 'document',

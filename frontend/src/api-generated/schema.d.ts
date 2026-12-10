@@ -118,6 +118,11 @@ export interface components {
              */
             action: string | null;
             /**
+             * Action Title
+             * @description Handlingsfacet title, e.g. "Generelle sager"; null with action.
+             */
+            action_title: string | null;
+            /**
              * Confidence
              * @enum {string}
              */
@@ -158,6 +163,11 @@ export interface components {
              * @description Handlingsfacet code, e.g. "G01".
              */
             action: string | null;
+            /**
+             * Action Title
+             * @description Handlingsfacet title, e.g. "Generelle sager"; null with action.
+             */
+            action_title: string | null;
             /**
              * Confidence
              * @enum {string}

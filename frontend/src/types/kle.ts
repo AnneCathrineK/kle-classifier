@@ -31,6 +31,7 @@ export interface Recommendation {
   code: string
   title: string
   action: string | null
+  action_title: string | null
   confidence: Classification['confidence'] | null // null: no judgement (documents)
   reason: string
   source: Classification['source'] | 'document'

@@ -31,7 +31,9 @@ const isLow = computed(() => props.result?.confidence === 'low')
       <div class="choice">
         <div>
           <strong>{{ result.code }}</strong> {{ result.title }}
-          <span v-if="result.action" class="action">Handlingsfacet {{ result.action }}</span>
+          <span v-if="result.action" class="action"
+            >Handlingsfacet {{ result.action }} {{ result.action_title }}</span
+          >
         </div>
         <button type="button" @click="classification.select(result)">Info</button>
       </div>

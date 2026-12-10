@@ -33,6 +33,7 @@ const withLLM: DocumentResult = {
     code: '02.34.00',
     title: 'Titel 02.34.00',
     action: 'G01',
+    action_title: 'Generelle sager',
     confidence: 'medium',
     reason: 'Dokumentet handler om en carport.',
     source: 'llm',

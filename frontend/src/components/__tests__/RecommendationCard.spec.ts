@@ -12,6 +12,7 @@ const result: Classification = {
   code: '02.34.02',
   title: 'Byggetilladelse',
   action: 'G01',
+  action_title: 'Generelle sager',
   confidence: 'high',
   reason: 'Sagen er en ansøgning om byggetilladelse.',
   source: 'llm',
@@ -47,7 +48,7 @@ describe('RecommendationCard', () => {
     const wrapper = mountCard({ result })
 
     expect(wrapper.text()).toContain('02.34.02 Byggetilladelse')
-    expect(wrapper.text()).toContain('Handlingsfacet G01')
+    expect(wrapper.text()).toContain('Handlingsfacet G01 Generelle sager')
     expect(wrapper.text()).toContain('Høj sikkerhed')
     expect(wrapper.text()).toContain('Sagen er en ansøgning om byggetilladelse.')
     expect(wrapper.get('.alternatives').text()).toContain('02.34.24')

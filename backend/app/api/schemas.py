@@ -38,6 +38,9 @@ class ClassificationOut(ResponseModel):
     code: str
     title: str
     action: str | None = Field(description='Handlingsfacet code, e.g. "G01".')
+    action_title: str | None = Field(
+        description='Handlingsfacet title, e.g. "Generelle sager"; null with action.'
+    )
     confidence: Literal["high", "medium", "low"]
     reason: str = Field(description="Short explanation in Danish.")
     source: Literal["llm", "search"] = Field(

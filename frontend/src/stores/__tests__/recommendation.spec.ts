@@ -12,6 +12,7 @@ function classification(code: string): Classification {
     code,
     title: 'Byggetilladelse',
     action: 'G01',
+    action_title: 'Generelle sager',
     confidence: 'high',
     reason: 'Ansøgning om byggetilladelse.',
     source: 'llm',

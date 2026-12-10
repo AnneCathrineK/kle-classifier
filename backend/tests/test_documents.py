@@ -135,6 +135,7 @@ def test_endpoint_returns_the_llm_choice(client):
         "code": "02.34.02",
         "title": "Byggetilladelse",
         "action": "G01",
+        "action_title": "Generelle sager",
         "confidence": "medium",
         "reason": "Dokumentet handler om det.",
         "source": "llm",
