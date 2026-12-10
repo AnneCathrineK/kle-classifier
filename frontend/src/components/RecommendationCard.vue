@@ -65,34 +65,6 @@ const isLow = computed(() => props.result?.confidence === 'low')
   background: var(--color-warning-bg);
 }
 
-header {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 1rem;
-}
-
-h2 {
-  margin: 0;
-  font-size: 1rem;
-}
-
-h3 {
-  margin: 1rem 0 0.25rem;
-  font-size: 0.9rem;
-  color: var(--color-text-muted);
-}
-
-.confidence {
-  font-size: 0.85rem;
-  color: var(--color-text-muted);
-}
-
-.warning {
-  margin: 0.5rem 0;
-  color: var(--color-warning-text);
-}
-
 .choice,
 .alternatives li {
   display: flex;
@@ -109,10 +81,6 @@ h3 {
   display: block;
   font-size: 0.85rem;
   color: var(--color-text-muted);
-}
-
-.reason {
-  margin: 0.5rem 0 0;
 }
 
 .alternatives {

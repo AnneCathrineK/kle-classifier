@@ -32,7 +32,6 @@ const shown = computed(() => store.previewed ?? store.selected)
       :result="documentStore.result"
       :loading="documentStore.loading"
       :error="documentStore.error"
-      heading="Anbefalet KLE-emne for dokumentet"
       loading-text="Læser dokumentet…"
     />
     <SubjectDetails v-if="shown" :code="shown.code" />
