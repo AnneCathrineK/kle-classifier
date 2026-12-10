@@ -3,46 +3,55 @@ import { computed, onBeforeUnmount, ref, useId, watch } from 'vue'
 
 import { useClassificationStore } from '../stores/classification'
 import { useRecommendationStore } from '../stores/recommendation'
-import type { Suggestion } from '../types/kle'
+import type { SuggestionRow } from '../types/kle'
 import SuggestionList from './SuggestionList.vue'
 
-const DEBOUNCE_MS = 300
+const SEARCH_DELAY_MS = 300
+const RECOMMEND_DELAY_MS = 5000 // each call costs credits, so wait until typing has stopped
 const MIN_CHARS = 3
 
-const emit = defineEmits<{ select: [suggestion: Suggestion] }>()
+const emit = defineEmits<{ select: [suggestion: SuggestionRow] }>()
 
 const store = useClassificationStore()
 const recommendation = useRecommendationStore()
 const listId = `suggestions-${useId()}`
 const text = ref('')
 const open = ref(false)
-const activeIndex = ref(-1)
-let timer: ReturnType<typeof setTimeout> | undefined
+// The code rather than the index: the highlight follows its row when the LLM reorders the list.
+const activeCode = ref<string | null>(null)
+let searchTimer: ReturnType<typeof setTimeout> | undefined
+let recommendTimer: ReturnType<typeof setTimeout> | undefined
+
+/** The search results, replaced by the LLM's choice and its alternatives once they arrive. */
+const rows = computed<SuggestionRow[]>(() =>
+  recommendation.result
+    ? [recommendation.result, ...recommendation.result.alternatives]
+    : store.suggestions,
+)
+const activeIndex = computed(() => rows.value.findIndex((row) => row.code === activeCode.value))
 
 const canRecommend = computed(() => text.value.trim().length >= MIN_CHARS)
-const showList = computed(() => open.value && store.suggestions.length > 0)
+const showList = computed(() => open.value && rows.value.length > 0)
 const showEmpty = computed(
   () =>
     open.value &&
     !store.loading &&
     !store.error &&
     store.searchedText !== null &&
-    store.suggestions.length === 0,
+    rows.value.length === 0,
 )
 
-// New results invalidate the highlighted row.
+// Share the highlighted row, so its details can be shown next to the field.
 watch(
-  () => store.suggestions,
-  () => (activeIndex.value = -1),
+  () => rows.value[activeIndex.value] ?? null,
+  (row) => store.preview(row),
 )
-
-// Share the highlighted suggestion, so its details can be shown next to the field.
-watch(activeIndex, (index) => store.preview(store.suggestions[index] ?? null))
 
 function onInput() {
-  clearTimeout(timer)
+  stopTimers()
   recommendation.clear() // the old recommendation was for another text
-  activeIndex.value = -1
+  activeCode.value = null
+  store.select(null) // and so was the selected emne
   const query = text.value.trim()
   if (query.length < MIN_CHARS) {
     store.clear()
@@ -50,21 +59,18 @@ function onInput() {
     return
   }
   open.value = true
-  timer = setTimeout(() => store.fetchSuggestions(query), DEBOUNCE_MS)
+  searchTimer = setTimeout(() => store.fetchSuggestions(query), SEARCH_DELAY_MS)
+  recommendTimer = setTimeout(() => recommendation.recommend(query), RECOMMEND_DELAY_MS)
 }
 
 function onKeydown(event: KeyboardEvent) {
-  const count = store.suggestions.length
   switch (event.key) {
     case 'ArrowDown':
     case 'ArrowUp':
-      if (count === 0) return
+      if (rows.value.length === 0) return
       event.preventDefault()
       open.value = true
-      activeIndex.value =
-        event.key === 'ArrowDown'
-          ? (activeIndex.value + 1) % count
-          : (activeIndex.value - 1 + count) % count
+      move(event.key === 'ArrowDown' ? 1 : -1)
       break
     case 'Enter':
       if (showList.value && activeIndex.value >= 0) {
@@ -72,42 +78,55 @@ function onKeydown(event: KeyboardEvent) {
         choose(activeIndex.value)
       } else if (canRecommend.value) {
         event.preventDefault()
-        recommend()
+        recommendNow()
       }
       break
     case 'Escape':
       if (open.value) {
         event.preventDefault()
-        close()
+        open.value = false
+        activeCode.value = null
       }
       break
   }
 }
 
-function choose(index: number) {
-  const suggestion = store.suggestions[index]
-  if (!suggestion) return
-  store.select(suggestion)
-  emit('select', suggestion)
-  close()
+/** Move the highlight one row, wrapping around; with none, start at the first or last row. */
+function move(step: 1 | -1) {
+  const count = rows.value.length
+  const from = activeIndex.value === -1 && step === -1 ? 0 : activeIndex.value
+  activate((from + step + count) % count)
 }
 
-function recommend() {
-  clearTimeout(timer)
-  close()
+function activate(index: number) {
+  activeCode.value = rows.value[index]?.code ?? null
+}
+
+/** Keep the row's details on screen. The list stays open, so others can be compared. */
+function choose(index: number) {
+  const row = rows.value[index]
+  if (!row) return
+  store.select(row)
+  emit('select', row)
+}
+
+/** Ask the LLM without waiting for the delay. */
+function recommendNow() {
+  clearTimeout(recommendTimer)
+  open.value = true
   recommendation.recommend(text.value.trim())
 }
 
-function close() {
-  open.value = false
-  activeIndex.value = -1
-}
-
 function onFocus() {
-  open.value = text.value.trim().length >= MIN_CHARS
+  open.value = canRecommend.value
 }
 
-onBeforeUnmount(() => clearTimeout(timer))
+function stopTimers() {
+  clearTimeout(searchTimer)
+  clearTimeout(recommendTimer)
+}
+
+onBeforeUnmount(stopTimers)
 </script>
 
 <template>
@@ -128,9 +147,9 @@ onBeforeUnmount(() => clearTimeout(timer))
         @input="onInput"
         @keydown="onKeydown"
         @focus="onFocus"
-        @blur="close"
+        @blur="activeCode = null"
       />
-      <button type="button" :disabled="!canRecommend" @click="recommend">Søg</button>
+      <button type="button" :disabled="!canRecommend" @click="recommendNow">Søg</button>
     </div>
 
     <p v-if="store.loading" class="status" role="status">Søger…</p>
@@ -140,11 +159,19 @@ onBeforeUnmount(() => clearTimeout(timer))
     <SuggestionList
       v-if="showList"
       :id="listId"
-      :suggestions="store.suggestions"
+      :suggestions="rows"
       :active-index="activeIndex"
-      @activate="activeIndex = $event"
+      :selected-code="store.selected?.code"
+      @activate="activate"
+      @deactivate="activeCode = null"
       @select="choose"
     />
+
+    <!-- Below the list, so the rows don't move while the LLM works. -->
+    <p v-if="recommendation.loading" class="status" role="status">Finder det bedste forslag…</p>
+    <p v-else-if="recommendation.error && !store.error" class="error" role="alert">
+      {{ recommendation.error }}
+    </p>
   </div>
 </template>
 

@@ -58,6 +58,8 @@ def test_uses_the_llm_choice(retriever, actions):
         "high",
     )
     assert result.action_title == "Generelle sager"
+    chosen = next(s for s in retriever.search(TEXT, 3) if s.code == "02.34.00")
+    assert (result.main_group, result.group) == (chosen.main_group, chosen.group)
     assert result.source == "llm"
     assert result.reason == "Ok."
     assert "02.34.00" not in [a.code for a in result.alternatives]

@@ -110,6 +110,16 @@ export interface components {
         ClassificationOut: {
             /** Code */
             code: string;
+            /**
+             * Main Group
+             * @description Hovedgruppe title, e.g. "Byggeri".
+             */
+            main_group: string;
+            /**
+             * Group
+             * @description Gruppe title.
+             */
+            group: string;
             /** Title */
             title: string;
             /**
@@ -156,6 +166,16 @@ export interface components {
         ClassifyResponse: {
             /** Code */
             code: string;
+            /**
+             * Main Group
+             * @description Hovedgruppe title, e.g. "Byggeri".
+             */
+            main_group: string;
+            /**
+             * Group
+             * @description Gruppe title.
+             */
+            group: string;
             /** Title */
             title: string;
             /**

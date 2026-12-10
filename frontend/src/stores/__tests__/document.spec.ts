@@ -31,6 +31,8 @@ const withLLM: DocumentResult = {
   ...response,
   classification: {
     code: '02.34.00',
+    main_group: 'Byggeri',
+    group: 'Byggesager',
     title: 'Titel 02.34.00',
     action: 'G01',
     action_title: 'Generelle sager',

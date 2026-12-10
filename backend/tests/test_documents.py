@@ -133,6 +133,8 @@ def test_endpoint_returns_the_llm_choice(client):
     assert response.status_code == 200
     assert response.json()["classification"] == {
         "code": "02.34.02",
+        "main_group": "Byggeri",
+        "group": "Byggesagsbehandling",
         "title": "Byggetilladelse",
         "action": "G01",
         "action_title": "Generelle sager",

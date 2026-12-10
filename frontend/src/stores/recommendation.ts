@@ -4,7 +4,7 @@ import { ref } from 'vue'
 import { classify } from '../api/classifier'
 import type { Classification } from '../types/kle'
 
-/** The recommended KLE emne for the text, fetched when the user presses "Foreslå". */
+/** The LLM's recommendation for the text; SuggestField fetches it and shows it in its list. */
 export const useRecommendationStore = defineStore('recommendation', () => {
   const result = ref<Classification | null>(null)
   const loading = ref(false)

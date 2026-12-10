@@ -36,6 +36,8 @@ class ClassificationOut(ResponseModel):
     """The chosen emne and handlingsfacet, by the LLM or (fallback) the search."""
 
     code: str
+    main_group: str = Field(description='Hovedgruppe title, e.g. "Byggeri".')
+    group: str = Field(description="Gruppe title.")
     title: str
     action: str | None = Field(description='Handlingsfacet code, e.g. "G01".')
     action_title: str | None = Field(

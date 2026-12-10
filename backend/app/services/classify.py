@@ -46,6 +46,8 @@ class LLMAnswer(BaseModel):
 
 class Classification(BaseModel):
     code: str
+    main_group: str
+    group: str
     title: str
     action: str | None
     action_title: str | None  # the handlingsfacet's title, e.g. "Generelle sager"
@@ -155,6 +157,8 @@ def _result(
     alternatives = [c for c in shown if c.code != chosen.code][: len(shown) - 1]
     return Classification(
         code=chosen.code,
+        main_group=chosen.main_group,
+        group=chosen.group,
         title=chosen.title,
         action=action.code if action else None,
         action_title=action.title if action else None,

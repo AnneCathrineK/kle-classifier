@@ -3,6 +3,7 @@ import { computed } from 'vue'
 
 import { useClassificationStore } from '../stores/classification'
 import type { Recommendation } from '../types/kle'
+import ActionLabel from './ActionLabel.vue'
 
 const props = withDefaults(
   defineProps<{
@@ -19,6 +20,7 @@ const props = withDefaults(
 )
 
 const classification = useClassificationStore()
+const rows = computed(() => (props.result ? [props.result, ...props.result.alternatives] : []))
 const isLow = computed(() => props.result?.confidence === 'low')
 </script>
 
@@ -28,26 +30,26 @@ const isLow = computed(() => props.result?.confidence === 'low')
     <p v-else-if="error" class="error" role="alert">{{ error }}</p>
 
     <template v-else-if="result">
-      <div class="choice">
-        <div>
-          <strong>{{ result.code }}</strong> {{ result.title }}
-          <span v-if="result.action" class="action"
-            >Handlingsfacet {{ result.action }} {{ result.action_title }}</span
-          >
-        </div>
-        <button type="button" @click="classification.select(result)">Info</button>
-      </div>
-
-      <template v-if="result.alternatives.length">
-        <ul class="alternatives">
-          <li v-for="alt in result.alternatives" :key="alt.code">
-            <span
-              ><strong>{{ alt.code }}</strong> {{ alt.title }}</span
-            >
-            <button type="button" @click="classification.select(alt)">Info</button>
-          </li>
-        </ul>
-      </template>
+      <!-- Real buttons, so the rows also work with the keyboard. -->
+      <button
+        v-for="row in rows"
+        :key="row.code"
+        type="button"
+        class="row"
+        :class="{ selected: row.code === classification.selected?.code }"
+        :aria-pressed="row.code === classification.selected?.code"
+        data-keep-selection
+        @click="classification.select(row)"
+        @mouseenter="classification.preview(row)"
+        @mouseleave="classification.preview(null)"
+        @focus="classification.preview(row)"
+        @blur="classification.preview(null)"
+      >
+        <strong>{{ row.code }}</strong> {{ row.title }}
+        <span v-if="row === result && result.action" class="action-line">
+          <ActionLabel :code="result.action" :title="result.action_title" />
+        </span>
+      </button>
     </template>
   </section>
 </template>
@@ -65,31 +67,31 @@ const isLow = computed(() => props.result?.confidence === 'low')
   background: var(--color-warning-bg);
 }
 
-.choice,
-.alternatives li {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-}
-
-.choice {
-  margin-top: 0.5rem;
-}
-
-.action {
+.row {
   display: block;
-  font-size: 0.85rem;
-  color: var(--color-text-muted);
+  width: 100%;
+  padding: 0.4rem 0.5rem;
+  border: 0;
+  border-radius: var(--radius);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
 }
 
-.alternatives {
-  margin: 0;
-  padding: 0;
-  list-style: none;
+.row:hover,
+.row:focus-visible,
+.row.selected {
+  background: var(--color-highlight);
 }
 
-.alternatives li {
-  padding: 0.25rem 0;
+.row.selected {
+  box-shadow: inset 3px 0 var(--color-selected);
+}
+
+.action-line {
+  display: block; /* a div isn't allowed inside a button */
+  margin-top: 0.25rem;
 }
 </style>

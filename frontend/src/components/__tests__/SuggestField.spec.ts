@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { classify, suggest } from '../../api/classifier'
 import { useClassificationStore } from '../../stores/classification'
 import { useRecommendationStore } from '../../stores/recommendation'
-import type { Suggestion } from '../../types/kle'
+import type { Classification, Suggestion } from '../../types/kle'
 import SuggestField from '../SuggestField.vue'
 
 vi.mock('../../api/classifier')
@@ -27,6 +27,20 @@ const results: Suggestion[] = [
   },
 ]
 
+// The LLM picks an emne the search didn't show; the second search result drops out.
+const recommended: Classification = {
+  code: '02.34.00',
+  main_group: 'Byggeri',
+  group: 'Byggetilladelse og anmeldelse om byggearbejde',
+  title: 'Byggetilladelse i almindelighed',
+  action: 'G01',
+  action_title: 'Generelle sager',
+  confidence: 'high',
+  reason: 'Ok.',
+  source: 'llm',
+  alternatives: [results[0]!],
+}
+
 function mountField() {
   const pinia = createPinia()
   setActivePinia(pinia)
@@ -46,6 +60,8 @@ describe('SuggestField', () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
     vi.mocked(suggest).mockReset()
     vi.mocked(suggest).mockResolvedValue(results)
+    vi.mocked(classify).mockReset()
+    vi.mocked(classify).mockResolvedValue(recommended)
   })
 
   afterEach(() => {
@@ -106,16 +122,17 @@ describe('SuggestField', () => {
 
     expect(useClassificationStore().selected).toEqual(results[1])
     expect(wrapper.emitted('select')).toEqual([[results[1]]])
-    expect(wrapper.find('[role="listbox"]').exists()).toBe(false)
   })
 
-  it('selects with a click', async () => {
+  it('selects with a click and keeps the list open', async () => {
     const wrapper = mountField()
     await search(wrapper, 'byggetilladelse')
 
     await wrapper.findAll('[role="option"]')[0]?.trigger('click')
 
     expect(useClassificationStore().selected).toEqual(results[0])
+    await wrapper.get('input').trigger('blur')
+    expect(wrapper.findAll('[role="option"]')).toHaveLength(2)
   })
 
   it('previews the highlighted suggestion and clears it when the list closes', async () => {
@@ -131,6 +148,27 @@ describe('SuggestField', () => {
 
     await wrapper.get('input').trigger('keydown', { key: 'Escape' })
     expect(store.previewed).toBeNull()
+  })
+
+  it('marks the clicked row and deselects it when the text changes', async () => {
+    const wrapper = mountField()
+    await search(wrapper, 'byggetilladelse')
+
+    await wrapper.findAll('[role="option"]')[1]?.trigger('click')
+    expect(wrapper.get('.item.selected .code').text()).toBe('02.34.24')
+
+    await wrapper.get('input').setValue('carport')
+    expect(useClassificationStore().selected).toBeNull()
+  })
+
+  it('stops previewing when the mouse leaves the list', async () => {
+    const wrapper = mountField()
+    await search(wrapper, 'byggetilladelse')
+
+    await wrapper.findAll('[role="option"]')[1]?.trigger('mouseenter')
+    await wrapper.get('[role="listbox"]').trigger('mouseleave')
+
+    expect(useClassificationStore().previewed).toBeNull()
   })
 
   it('closes the list with Escape', async () => {
@@ -168,6 +206,60 @@ describe('SuggestField', () => {
     await search(wrapper, 'xyzxyz')
 
     expect(wrapper.text()).toContain('Ingen forslag')
+  })
+
+  it('asks the LLM 5 s after the last keystroke and updates the list', async () => {
+    const wrapper = mountField()
+    await search(wrapper, 'byg')
+    vi.advanceTimersByTime(4000)
+    await search(wrapper, 'carport')
+    vi.advanceTimersByTime(4699)
+    expect(classify).not.toHaveBeenCalled()
+
+    vi.advanceTimersByTime(1)
+    await wrapper.vm.$nextTick()
+    expect(classify).toHaveBeenCalledExactlyOnceWith('carport', expect.any(AbortSignal))
+    expect(wrapper.findAll('[role="option"]')).toHaveLength(2) // search results stay meanwhile
+    await flushPromises()
+
+    const options = wrapper.findAll('[role="option"]')
+    expect(options.map((o) => o.get('.code').text())).toEqual(['02.34.00', '02.34.02'])
+    expect(options[0]?.text()).toContain('Handlingsfacet: G01 Generelle sager')
+  })
+
+  it('keeps the same emne highlighted when the LLM reorders the list', async () => {
+    const wrapper = mountField()
+    await search(wrapper, 'carport')
+    await wrapper.findAll('[role="option"]')[0]?.trigger('mouseenter')
+
+    vi.advanceTimersByTime(5000)
+    await flushPromises()
+
+    expect(wrapper.get('[aria-selected="true"] .code').text()).toBe('02.34.02')
+    expect(wrapper.get('input').attributes('aria-activedescendant')).toMatch(/-1$/)
+  })
+
+  it('keeps the search results when the LLM request fails', async () => {
+    vi.mocked(classify).mockRejectedValue(new Error('Serverfejl (500)'))
+    const wrapper = mountField()
+    await search(wrapper, 'carport')
+
+    vi.advanceTimersByTime(5000)
+    await flushPromises()
+
+    expect(wrapper.findAll('[role="option"]')).toHaveLength(2)
+    expect(wrapper.get('[role="alert"]').text()).toBe('Serverfejl (500)')
+  })
+
+  it('does not ask the LLM again after the Søg button', async () => {
+    const wrapper = mountField()
+    await search(wrapper, 'carport')
+    await wrapper.get('button').trigger('click')
+
+    vi.advanceTimersByTime(5000)
+    await flushPromises()
+
+    expect(classify).toHaveBeenCalledTimes(1)
   })
 
   it('asks for a recommendation with the Søg button', async () => {

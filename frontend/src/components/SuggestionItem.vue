@@ -1,16 +1,29 @@
 <script setup lang="ts">
-import type { Suggestion } from '../types/kle'
+import type { SuggestionRow } from '../types/kle'
+import ActionLabel from './ActionLabel.vue'
 
 defineProps<{
-  suggestion: Suggestion
-  active: boolean
+  suggestion: SuggestionRow
+  active: boolean // highlighted by mouse or arrow keys
+  selected: boolean // clicked; its details stay on screen
 }>()
 </script>
 
 <template>
-  <li role="option" :aria-selected="active" class="item" :class="{ active }">
+  <li
+    role="option"
+    :aria-selected="active"
+    class="item"
+    :class="{ active, selected, low: suggestion.confidence === 'low' }"
+  >
     <span class="code">{{ suggestion.code }}</span>
     <span class="title">{{ suggestion.title }}</span>
+    <ActionLabel
+      v-if="suggestion.action"
+      class="action-line"
+      :code="suggestion.action"
+      :title="suggestion.action_title"
+    />
     <span class="path">{{ suggestion.main_group }} › {{ suggestion.group }}</span>
   </li>
 </template>
@@ -24,13 +37,28 @@ defineProps<{
   cursor: pointer;
 }
 
-.item.active {
+.item.low {
+  background: var(--color-warning-bg);
+}
+
+.item.active,
+.item.selected {
   background: var(--color-highlight);
+}
+
+.item.selected {
+  box-shadow: inset 3px 0 var(--color-selected);
 }
 
 .code {
   font-variant-numeric: tabular-nums;
   font-weight: 600;
+}
+
+.action-line {
+  grid-column: 2;
+  justify-self: start; /* as wide as its text */
+  margin: 0.15rem 0;
 }
 
 .path {

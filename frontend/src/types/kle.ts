@@ -26,7 +26,11 @@ export type DocumentResult = Schemas['DocumentResponse']
 /** A KLE code with its title; enough to select it and show its details. */
 export type SubjectRef = Pick<Suggestion, 'code' | 'title'>
 
-/** What a recommendation card shows: a /api/classify answer or a document's top emne. */
+/** A row in the suggestion list: a search result or the LLM's choice (with the extra fields). */
+export type SuggestionRow = Omit<Suggestion, 'score'> &
+  Partial<Pick<Classification, 'action' | 'action_title' | 'confidence'>>
+
+/** What the document's recommendation card shows. */
 export interface Recommendation {
   code: string
   title: string

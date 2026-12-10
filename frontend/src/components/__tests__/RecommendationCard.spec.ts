@@ -10,6 +10,8 @@ vi.mock('../../api/classifier')
 
 const result: Classification = {
   code: '02.34.02',
+  main_group: 'Byggeri',
+  group: 'Byggesager',
   title: 'Byggetilladelse',
   action: 'G01',
   action_title: 'Generelle sager',
@@ -47,9 +49,10 @@ describe('RecommendationCard', () => {
   it('shows the recommendation with its handlingsfacet and alternatives', () => {
     const wrapper = mountCard({ result })
 
-    expect(wrapper.get('.choice').text()).toContain('02.34.02 Byggetilladelse')
-    expect(wrapper.get('.action').text()).toBe('Handlingsfacet G01 Generelle sager')
-    expect(wrapper.get('.alternatives').text()).toContain('02.34.24')
+    expect(wrapper.findAll('.row')[0]?.text()).toContain('02.34.02 Byggetilladelse')
+    expect(wrapper.findAll('.action')).toHaveLength(1)
+    expect(wrapper.get('.action').text()).toBe('Handlingsfacet: G01 Generelle sager')
+    expect(wrapper.findAll('.row')[1]?.text()).toContain('02.34.24')
     expect(wrapper.classes()).not.toContain('low')
   })
 
@@ -63,6 +66,22 @@ describe('RecommendationCard', () => {
 
     await buttons[1]!.trigger('click')
     expect(classification.selected?.code).toBe('02.34.24')
+  })
+
+  it('previews a row while it is hovered or focused', async () => {
+    const wrapper = mountCard({ result })
+    const classification = useClassificationStore()
+    const row = wrapper.findAll('.row')[1]!
+
+    for (const [enter, leave] of [
+      ['mouseenter', 'mouseleave'],
+      ['focus', 'blur'],
+    ] as const) {
+      await row.trigger(enter)
+      expect(classification.previewed?.code).toBe('02.34.24')
+      await row.trigger(leave)
+      expect(classification.previewed).toBeNull()
+    }
   })
 
   it('marks an unsure result', () => {
