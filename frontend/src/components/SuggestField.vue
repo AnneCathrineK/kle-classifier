@@ -189,8 +189,9 @@ onBeforeUnmount(stopTimers)
       @select="choose"
     />
 
-    <!-- Below the list, which keeps showing the search results. -->
-    <p v-if="recommendation.error && !store.error" class="error" role="alert">
+    <!-- The LLM's status, below the list: the search results stay and don't move meanwhile. -->
+    <p v-if="recommendation.loading && !store.loading" class="status" role="status">Søger…</p>
+    <p v-else-if="recommendation.error && !store.error" class="error" role="alert">
       {{ recommendation.error }}
     </p>
   </div>

@@ -240,7 +240,9 @@ describe('SuggestField', () => {
     await wrapper.vm.$nextTick()
     expect(classify).toHaveBeenCalledExactlyOnceWith('carport', expect.any(AbortSignal))
     expect(wrapper.findAll('[role="option"]')).toHaveLength(2) // search results stay meanwhile
+    expect(wrapper.get('[role="status"]').text()).toBe('Søger…')
     await flushPromises()
+    expect(wrapper.find('[role="status"]').exists()).toBe(false)
 
     const options = wrapper.findAll('[role="option"]')
     expect(options.map((o) => o.get('.code').text())).toEqual(['02.34.00', '02.34.02'])

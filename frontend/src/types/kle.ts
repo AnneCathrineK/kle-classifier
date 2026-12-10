@@ -10,8 +10,6 @@ export type Suggestion = Schemas['SuggestionOut']
 
 export type SuggestResponse = Schemas['SuggestResponse']
 
-export type Crumb = Schemas['CrumbOut']
-
 /** One KLE code with its place in the hierarchy, from GET /api/subjects/{code}. */
 export type SubjectDetail = Schemas['SubjectOut']
 
