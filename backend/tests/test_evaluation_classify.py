@@ -4,7 +4,7 @@ import pytest
 
 from app.core.config import LLMSettings
 from app.evaluation import classify as evaluation
-from app.services.llm import FakeLLM
+from tests.fakes import FakeLLM
 
 TEXT = "Ansøgning om byggetilladelse til carport"
 

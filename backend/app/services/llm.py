@@ -1,4 +1,4 @@
-"""Language model clients: one interface, a Hugging Face implementation and a fake for tests.
+"""Language model client: an interface and its Hugging Face implementation.
 
 The LLM step is off unless LLM_ENABLED=true is set in the environment or in backend/.env.
 Credentials come from HF_TOKEN or an `hf auth login` token, never from code.
@@ -66,18 +66,6 @@ class HuggingFaceLLM:
             raise LLMError("the answer was cut off (max_tokens)")
         # In case a provider ignores the switch and returns the reasoning inline.
         return THINK_BLOCK.sub("", choice.message.content or "").strip()
-
-
-class FakeLLM:
-    """Returns a fixed reply and records every call, for tests."""
-
-    def __init__(self, reply: str = ""):
-        self.reply = reply
-        self.calls: list[tuple[str, str]] = []
-
-    def complete(self, system: str, prompt: str) -> str:
-        self.calls.append((system, prompt))
-        return self.reply
 
 
 def create_llm(settings: LLMSettings | None = None) -> LLMClient | None:

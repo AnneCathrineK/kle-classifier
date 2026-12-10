@@ -29,6 +29,7 @@ function onChange(event: Event) {
     <input ref="fileInput" type="file" accept=".pdf,.docx,.txt" hidden @change="onChange" />
     <p v-if="store.filename" class="filename">
       Dokument: <strong>{{ store.filename }}</strong>
+      <template v-if="store.truncated"> – kun starten af dokumentet blev læst</template>
     </p>
   </div>
 </template>

@@ -49,16 +49,9 @@ describe('toRecommendation', () => {
     const rec = toRecommendation(response)
 
     expect(rec?.code).toBe('02.34.02')
-    expect(rec?.confidence).toBeNull()
-    expect(rec?.source).toBe('document')
-    expect(rec?.reason).toBe('Fundet i 2 af 3 dele af dokumentet.')
+    expect(rec?.action).toBeNull()
+    expect(rec?.source).toBe('search')
     expect(rec?.alternatives.map((a) => a.code)).toEqual(['02.34.00'])
-  })
-
-  it('says when only the start of the document was read', () => {
-    expect(toRecommendation({ ...response, truncated: true })?.reason).toContain(
-      'Kun starten af dokumentet blev læst.',
-    )
   })
 
   it("uses the LLM's choice and keeps the other search results as alternatives", () => {
@@ -68,7 +61,6 @@ describe('toRecommendation', () => {
     expect(rec?.action).toBe('G01')
     expect(rec?.confidence).toBe('medium')
     expect(rec?.source).toBe('llm')
-    expect(rec?.reason).toBe('Dokumentet handler om en carport.')
     expect(rec?.alternatives.map((a) => a.code)).toEqual(['02.34.02'])
   })
 
@@ -76,12 +68,6 @@ describe('toRecommendation', () => {
     const outside = { ...withLLM.classification!, code: '02.34.30' }
     const rec = toRecommendation({ ...withLLM, classification: outside })
     expect(rec?.alternatives.map((a) => a.code)).toEqual(['02.34.02'])
-  })
-
-  it('adds the truncation note to the LLM reason', () => {
-    expect(toRecommendation({ ...withLLM, truncated: true })?.reason).toBe(
-      'Dokumentet handler om en carport. Kun starten af dokumentet blev læst.',
-    )
   })
 
   it('returns null without suggestions', () => {
@@ -107,6 +93,21 @@ describe('document store', () => {
     expect(classifyDocument).toHaveBeenCalledWith(file, expect.any(AbortSignal))
     expect(store.result?.code).toBe('02.34.02')
     expect(store.loading).toBe(false)
+  })
+
+  it('remembers that a document was cut, until the next upload', async () => {
+    vi.mocked(classifyDocument)
+      .mockResolvedValueOnce({ ...response, truncated: true })
+      .mockResolvedValueOnce(response)
+    const store = useDocumentStore()
+
+    await store.upload(file)
+    expect(store.truncated).toBe(true)
+
+    const next = store.upload(file)
+    expect(store.truncated).toBe(false)
+    await next
+    expect(store.truncated).toBe(false)
   })
 
   it('keeps the error message from the backend', async () => {

@@ -57,6 +57,19 @@ describe('DocumentUpload', () => {
     expect(wrapper.get('button').attributes('disabled')).toBeUndefined()
   })
 
+  it('says when only the start of the document was read', async () => {
+    const wrapper = mountUpload()
+    const store = useDocumentStore()
+
+    store.$patch({ filename: 'lang.pdf' })
+    await wrapper.vm.$nextTick()
+    expect(wrapper.text()).not.toContain('kun starten')
+
+    store.$patch({ truncated: true })
+    await wrapper.vm.$nextTick()
+    expect(wrapper.text()).toContain('Dokument: lang.pdf – kun starten af dokumentet blev læst')
+  })
+
   it('does nothing when the dialog is cancelled', async () => {
     const wrapper = mountUpload()
     Object.defineProperty(wrapper.get('input').element, 'files', { value: [] })

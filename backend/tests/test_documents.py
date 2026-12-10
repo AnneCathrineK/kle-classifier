@@ -13,8 +13,8 @@ from app.services.documents import (
     classify_document,
     extract_text,
 )
-from app.services.llm import FakeLLM, LLMError
-from tests.fakes import make_docx, make_pdf
+from app.services.llm import LLMError
+from tests.fakes import FakeLLM, make_docx, make_pdf
 
 FIXTURE = Path(__file__).parent / "fixtures" / "byggesag.txt"  # fictitious application
 TEXT = FIXTURE.read_text(encoding="utf-8")

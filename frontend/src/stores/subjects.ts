@@ -7,7 +7,6 @@ import type { SubjectDetail } from '../types/kle'
 /** Subject details by code, fetched once and kept, so hovering a list doesn't refetch. */
 export const useSubjectStore = defineStore('subjects', () => {
   const details = ref<Record<string, SubjectDetail>>({})
-  const loading = ref<Record<string, boolean>>({})
   const errors = ref<Record<string, string>>({})
   const pending = new Map<string, Promise<void>>()
 
@@ -17,7 +16,6 @@ export const useSubjectStore = defineStore('subjects', () => {
     const inFlight = pending.get(code)
     if (inFlight) return inFlight
 
-    loading.value[code] = true
     delete errors.value[code] // a failed code is retried on the next load
     const request = getSubject(code)
       .then((detail) => {
@@ -27,12 +25,11 @@ export const useSubjectStore = defineStore('subjects', () => {
         errors.value[code] = e instanceof Error ? e.message : 'Ukendt fejl'
       })
       .finally(() => {
-        delete loading.value[code]
         pending.delete(code)
       })
     pending.set(code, request)
     return request
   }
 
-  return { details, loading, errors, load }
+  return { details, errors, load }
 })

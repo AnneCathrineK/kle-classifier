@@ -4,7 +4,7 @@ from types import SimpleNamespace
 import pytest
 
 from app.core.config import LLMSettings
-from app.services.llm import FakeLLM, HuggingFaceLLM, LLMError, create_llm
+from app.services.llm import HuggingFaceLLM, LLMError, create_llm
 
 
 def test_disabled_by_default(monkeypatch):
@@ -22,12 +22,6 @@ def test_enabled_from_environment(monkeypatch):
     assert isinstance(llm, HuggingFaceLLM)
     assert llm.model == "google/gemma-4-31B-it"
     assert llm.client.provider == "deepinfra"
-
-
-def test_fake_llm_records_calls():
-    llm = FakeLLM(reply='{"code": "02.34.02"}')
-    assert llm.complete("system", "prompt") == '{"code": "02.34.02"}'
-    assert llm.calls == [("system", "prompt")]
 
 
 class StubClient:

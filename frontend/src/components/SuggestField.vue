@@ -13,8 +13,6 @@ const SEARCH_DELAY_MS = 300
 const RECOMMEND_DELAY_MS = 5000 // each call costs credits, so wait until typing has stopped
 const MIN_CHARS = 3
 
-const emit = defineEmits<{ select: [suggestion: SuggestionRow] }>()
-
 const store = useClassificationStore()
 const recommendation = useRecommendationStore()
 const documentStore = useDocumentStore()
@@ -119,9 +117,7 @@ function activate(index: number) {
 /** Keep the row's details on screen. The list stays open, so others can be compared. */
 function choose(index: number) {
   const row = rows.value[index]
-  if (!row) return
-  store.select(row)
-  emit('select', row)
+  if (row) store.select(row)
 }
 
 /** Ask the LLM without waiting for the delay. */
@@ -193,8 +189,9 @@ onBeforeUnmount(stopTimers)
       @select="choose"
     />
 
-    <!-- Below the list, which keeps showing the search results. -->
-    <p v-if="recommendation.error && !store.error" class="error" role="alert">
+    <!-- The LLM's status, below the list: the search results stay and don't move meanwhile. -->
+    <p v-if="recommendation.loading && !store.loading" class="status" role="status">Søger…</p>
+    <p v-else-if="recommendation.error && !store.error" class="error" role="alert">
       {{ recommendation.error }}
     </p>
   </div>
