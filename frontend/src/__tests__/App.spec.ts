@@ -1,23 +1,26 @@
-import { flushPromises, mount } from '@vue/test-utils'
+import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { getSubject } from '../api/classifier'
+import { classifyDocument, getSubject } from '../api/classifier'
 import App from '../App.vue'
+import DocumentUpload from '../components/DocumentUpload.vue'
 import { useClassificationStore } from '../stores/classification'
 import type { Suggestion } from '../types/kle'
 
 vi.mock('../api/classifier')
 
-function suggestion(code: string, title: string): Suggestion {
-  return { code, title, main_group: 'Byggeri', group: 'Byggesager', score: 0.8 }
+function suggestion(code: string): Suggestion {
+  return { code, title: `Titel ${code}`, main_group: 'Byggeri', group: 'Byggesager', score: 0.8 }
 }
 
 function mountApp() {
   const pinia = createPinia()
   setActivePinia(pinia)
-  return mount(App, { global: { plugins: [pinia] } })
+  return mount(App, { global: { plugins: [pinia] }, attachTo: document.body })
 }
+
+enableAutoUnmount(afterEach) // App listens on the document
 
 describe('App', () => {
   beforeEach(() => {
@@ -38,20 +41,54 @@ describe('App', () => {
     expect(wrapper.find('.details').exists()).toBe(false)
   })
 
-  it('shows details for the highlighted suggestion, then for the selected one', async () => {
+  it('keeps the clicked emne until another is clicked, or a click elsewhere', async () => {
+    vi.mocked(classifyDocument).mockResolvedValue({
+      filename: 'a.txt',
+      characters: 10,
+      chunks: 1,
+      truncated: false,
+      suggestions: ['02.34.02', '02.34.24'].map((code) => ({ ...suggestion(code), hits: 1 })),
+      classification: null,
+    })
     const wrapper = mountApp()
-    const store = useClassificationStore()
-
-    store.select(suggestion('02.34.02', 'Byggetilladelse'))
+    wrapper.getComponent(DocumentUpload).vm.$emit('upload', new File(['x'], 'a.txt'))
     await flushPromises()
-    expect(wrapper.get('.details').text()).toContain('Beskrivelse af 02.34.02')
+    const [first, second] = wrapper.findAll('[role="option"]')
+    const details = () => wrapper.get('.details').text()
 
-    store.preview(suggestion('02.34.24', 'Byggearbejder uden tilladelse'))
+    await first!.trigger('mouseenter')
     await flushPromises()
-    expect(wrapper.get('.details').text()).toContain('Beskrivelse af 02.34.24')
+    expect(details()).toContain('Beskrivelse af 02.34.02')
 
-    store.preview(null)
+    await first!.trigger('click')
+    await second!.trigger('mouseenter') // hovering doesn't replace a clicked emne
     await flushPromises()
-    expect(wrapper.get('.details').text()).toContain('Beskrivelse af 02.34.02')
+    expect(details()).toContain('Beskrivelse af 02.34.02')
+    expect(first!.classes()).toContain('selected')
+
+    await second!.trigger('click')
+    await first!.trigger('mouseenter')
+    await flushPromises()
+    expect(details()).toContain('Beskrivelse af 02.34.24')
+
+    await wrapper.get('.details').trigger('click') // e.g. to copy text
+    expect(details()).toContain('Beskrivelse af 02.34.24')
+
+    await wrapper.get('h1').trigger('click')
+    await flushPromises()
+    expect(details()).toContain('Beskrivelse af 02.34.02') // back to the hovered row
+    await wrapper.get('[role="listbox"]').trigger('mouseleave')
+    expect(wrapper.find('.details').exists()).toBe(false)
+  })
+
+  it('deselects with Escape', async () => {
+    const wrapper = mountApp()
+    useClassificationStore().select(suggestion('02.34.02'))
+    await flushPromises()
+    expect(wrapper.find('.details').exists()).toBe(true)
+
+    await wrapper.get('input[role="combobox"]').trigger('keydown', { key: 'Escape' })
+
+    expect(wrapper.find('.details').exists()).toBe(false)
   })
 })

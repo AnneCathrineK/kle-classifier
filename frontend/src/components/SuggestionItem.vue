@@ -1,14 +1,20 @@
 <script setup lang="ts">
-import type { Suggestion } from '../types/kle'
+import type { SuggestionRow } from '../types/kle'
 
 defineProps<{
-  suggestion: Suggestion
-  active: boolean
+  suggestion: SuggestionRow
+  active: boolean // highlighted by mouse or arrow keys
+  selected: boolean // clicked; its details stay on screen
 }>()
 </script>
 
 <template>
-  <li role="option" :aria-selected="active" class="item" :class="{ active }">
+  <li
+    role="option"
+    :aria-selected="active"
+    class="item"
+    :class="{ active, selected, low: suggestion.confidence === 'low' }"
+  >
     <span class="code">{{ suggestion.code }}</span>
     <span class="title">{{ suggestion.title }}</span>
     <span class="path">{{ suggestion.main_group }} › {{ suggestion.group }}</span>
@@ -24,8 +30,17 @@ defineProps<{
   cursor: pointer;
 }
 
-.item.active {
+.item.low {
+  background: var(--color-warning-bg);
+}
+
+.item.active,
+.item.selected {
   background: var(--color-highlight);
+}
+
+.item.selected {
+  box-shadow: inset 3px 0 var(--color-selected);
 }
 
 .code {

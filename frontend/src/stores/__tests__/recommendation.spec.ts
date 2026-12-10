@@ -10,8 +10,11 @@ vi.mock('../../api/classifier')
 function classification(code: string): Classification {
   return {
     code,
+    main_group: 'Byggeri',
+    group: 'Byggesager',
     title: 'Byggetilladelse',
     action: 'G01',
+    action_title: 'Generelle sager',
     confidence: 'high',
     reason: 'Ansøgning om byggetilladelse.',
     source: 'llm',

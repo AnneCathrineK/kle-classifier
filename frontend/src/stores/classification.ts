@@ -12,9 +12,10 @@ export const useClassificationStore = defineStore('classification', () => {
   const error = ref<string | null>(null)
   /** Text of the last search that finished; tells "no results yet" from "no matches". */
   const searchedText = ref<string | null>(null)
+  /** The clicked emne, if any; its details stay on screen until it is deselected. */
   const selected = ref<SubjectRef | null>(null)
-  /** The suggestion currently highlighted in the list (mouse or arrow keys), if any. */
-  const previewed = ref<Suggestion | null>(null)
+  /** The emne currently highlighted (mouse or keyboard), if any. */
+  const previewed = ref<SubjectRef | null>(null)
 
   // Only the newest request may update state; older ones are aborted or ignored.
   let latestRequest = 0
@@ -53,12 +54,12 @@ export const useClassificationStore = defineStore('classification', () => {
     previewed.value = null
   }
 
-  function select(subject: SubjectRef) {
+  function select(subject: SubjectRef | null) {
     selected.value = subject
   }
 
-  function preview(suggestion: Suggestion | null) {
-    previewed.value = suggestion
+  function preview(subject: SubjectRef | null) {
+    previewed.value = subject
   }
 
   return {

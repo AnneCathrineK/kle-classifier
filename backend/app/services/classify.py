@@ -46,8 +46,11 @@ class LLMAnswer(BaseModel):
 
 class Classification(BaseModel):
     code: str
+    main_group: str
+    group: str
     title: str
     action: str | None
+    action_title: str | None  # the handlingsfacet's title, e.g. "Generelle sager"
     confidence: Confidence
     reason: str
     source: Literal["llm", "search"]  # "search": fallback to the top search result
@@ -88,11 +91,11 @@ def choose(
         answer = _ask(llm, text, candidates, actions, timeout)
         chosen = next((c for c in candidates if answer and c.code == answer.code), None)
         if chosen is not None:
-            action_codes = {a.code for a in actions}
+            action = next((a for a in actions if a.code == answer.action), None)
             return _result(
                 chosen,
                 candidates[:k],
-                action=answer.action if answer.action in action_codes else None,
+                action=action,
                 confidence=answer.confidence,
                 reason=answer.reason,
                 source="llm",
@@ -145,7 +148,7 @@ def _ask(
 def _result(
     chosen: Suggestion,
     shown: list[Suggestion],
-    action: str | None,
+    action: Handlingsfacet | None,
     confidence: Confidence,
     reason: str,
     source: Literal["llm", "search"],
@@ -154,8 +157,11 @@ def _result(
     alternatives = [c for c in shown if c.code != chosen.code][: len(shown) - 1]
     return Classification(
         code=chosen.code,
+        main_group=chosen.main_group,
+        group=chosen.group,
         title=chosen.title,
-        action=action,
+        action=action.code if action else None,
+        action_title=action.title if action else None,
         confidence=confidence,
         reason=reason,
         source=source,

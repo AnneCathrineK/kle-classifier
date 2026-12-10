@@ -1,10 +1,8 @@
-import { flushPromises, mount } from '@vue/test-utils'
+import { mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
-import { classifyDocument } from '../../api/classifier'
 import { useDocumentStore } from '../../stores/document'
-import type { DocumentResult } from '../../types/kle'
 import DocumentUpload from '../DocumentUpload.vue'
 
 vi.mock('../../api/classifier')
@@ -23,34 +21,40 @@ async function choose(wrapper: ReturnType<typeof mountUpload>, file: File) {
 }
 
 describe('DocumentUpload', () => {
-  beforeEach(() => vi.mocked(classifyDocument).mockReset())
-
   it('accepts only PDF, DOCX and TXT', () => {
     expect(mountUpload().get('input').attributes('accept')).toBe('.pdf,.docx,.txt')
   })
 
-  it('uploads the chosen file, disables the field meanwhile and shows its name', async () => {
-    let finish!: (value: DocumentResult) => void
-    vi.mocked(classifyDocument).mockReturnValue(new Promise((resolve) => (finish = resolve)))
+  it('opens the file dialog with the button', async () => {
+    const wrapper = mountUpload()
+    const open = vi.spyOn(wrapper.get<HTMLInputElement>('input').element, 'click')
+
+    await wrapper.get('button').trigger('click')
+
+    expect(open).toHaveBeenCalledOnce()
+  })
+
+  it('passes on the chosen file', async () => {
     const wrapper = mountUpload()
     const file = new File(['carport'], 'byggesag.txt', { type: 'text/plain' })
 
     await choose(wrapper, file)
-    expect(classifyDocument).toHaveBeenCalledWith(file, expect.any(AbortSignal))
-    expect(wrapper.get('input').attributes('disabled')).toBeDefined()
 
-    finish({
-      filename: 'byggesag.txt',
-      characters: 10,
-      chunks: 1,
-      truncated: false,
-      suggestions: [],
-      classification: null,
-    })
-    await flushPromises()
+    expect(wrapper.emitted('upload')).toEqual([[file]])
+  })
 
+  it('shows the file name, and is disabled while the document is read', async () => {
+    const wrapper = mountUpload()
+    const store = useDocumentStore()
+
+    store.$patch({ filename: 'byggesag.txt', loading: true })
+    await wrapper.vm.$nextTick()
     expect(wrapper.text()).toContain('Dokument: byggesag.txt')
-    expect(wrapper.get('input').attributes('disabled')).toBeUndefined()
+    expect(wrapper.get('button').attributes('disabled')).toBeDefined()
+
+    store.$patch({ loading: false })
+    await wrapper.vm.$nextTick()
+    expect(wrapper.get('button').attributes('disabled')).toBeUndefined()
   })
 
   it('does nothing when the dialog is cancelled', async () => {
@@ -58,7 +62,6 @@ describe('DocumentUpload', () => {
     Object.defineProperty(wrapper.get('input').element, 'files', { value: [] })
     await wrapper.get('input').trigger('change')
 
-    expect(classifyDocument).not.toHaveBeenCalled()
-    expect(useDocumentStore().filename).toBeNull()
+    expect(wrapper.emitted('upload')).toBeUndefined()
   })
 })

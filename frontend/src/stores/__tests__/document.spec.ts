@@ -31,8 +31,11 @@ const withLLM: DocumentResult = {
   ...response,
   classification: {
     code: '02.34.00',
+    main_group: 'Byggeri',
+    group: 'Byggesager',
     title: 'Titel 02.34.00',
     action: 'G01',
+    action_title: 'Generelle sager',
     confidence: 'medium',
     reason: 'Dokumentet handler om en carport.',
     source: 'llm',
@@ -114,6 +117,22 @@ describe('document store', () => {
 
     expect(store.error).toBe('Filen kunne ikke læses.')
     expect(store.result).toBeNull()
+  })
+
+  it('clear cancels the upload and forgets the document', async () => {
+    let signal: AbortSignal | undefined
+    vi.mocked(classifyDocument).mockImplementation(async (_file, s) => {
+      signal = s
+      return response
+    })
+    const store = useDocumentStore()
+
+    const pending = store.upload(file)
+    store.clear()
+    await pending
+
+    expect(signal?.aborted).toBe(true)
+    expect([store.filename, store.result, store.loading]).toEqual([null, null, false])
   })
 
   it('ignores an older upload that finishes last', async () => {

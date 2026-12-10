@@ -1,41 +1,51 @@
 <script setup lang="ts">
-import { useId } from 'vue'
+import { useTemplateRef } from 'vue'
 
 import { useDocumentStore } from '../stores/document'
 
+const emit = defineEmits<{ upload: [file: File] }>()
+
 const store = useDocumentStore()
-const inputId = `document-${useId()}`
+const fileInput = useTemplateRef<HTMLInputElement>('fileInput')
 
 function onChange(event: Event) {
   const input = event.target as HTMLInputElement
   const file = input.files?.[0]
   if (!file) return
-  store.upload(file)
+  emit('upload', file)
   input.value = '' // so choosing the same file again uploads it again
 }
 </script>
 
 <template>
   <div class="upload">
-    <label :for="inputId">Eller upload et dokument (PDF, DOCX eller TXT)</label>
-    <input
-      :id="inputId"
-      type="file"
-      accept=".pdf,.docx,.txt"
-      :disabled="store.loading"
-      @change="onChange"
-    />
-    <p v-if="store.filename && !store.loading && !store.error" class="status">
-      Dokument: {{ store.filename }}
+    eller
+    <button type="button" :disabled="store.loading" @click="fileInput?.click()">
+      Upload dokument
+    </button>
+    (PDF, DOCX eller TXT)
+    <!-- Hidden: the browser's own file button always says "no file chosen" next to it, as
+         onChange resets the input. -->
+    <input ref="fileInput" type="file" accept=".pdf,.docx,.txt" hidden @change="onChange" />
+    <p v-if="store.filename" class="filename">
+      Dokument: <strong>{{ store.filename }}</strong>
     </p>
   </div>
 </template>
 
 <style scoped>
 .upload {
-  display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
-  margin-top: 1.5rem;
+  margin-top: 0.25rem;
+  font-size: 0.9rem;
+  color: var(--color-text-muted);
+}
+
+button {
+  margin: 0 0.25rem;
+  padding: 0.3rem 0.6rem;
+}
+
+.filename {
+  margin: 0.5rem 0 0;
 }
 </style>

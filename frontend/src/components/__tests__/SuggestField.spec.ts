@@ -2,10 +2,11 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { classify, suggest } from '../../api/classifier'
+import { classify, classifyDocument, suggest } from '../../api/classifier'
 import { useClassificationStore } from '../../stores/classification'
 import { useRecommendationStore } from '../../stores/recommendation'
-import type { Suggestion } from '../../types/kle'
+import type { Classification, DocumentResult, Suggestion } from '../../types/kle'
+import DocumentUpload from '../DocumentUpload.vue'
 import SuggestField from '../SuggestField.vue'
 
 vi.mock('../../api/classifier')
@@ -27,6 +28,29 @@ const results: Suggestion[] = [
   },
 ]
 
+// The LLM picks an emne the search didn't show; the second search result drops out.
+const recommended: Classification = {
+  code: '02.34.00',
+  main_group: 'Byggeri',
+  group: 'Byggetilladelse og anmeldelse om byggearbejde',
+  title: 'Byggetilladelse i almindelighed',
+  action: 'G01',
+  action_title: 'Generelle sager',
+  confidence: 'high',
+  reason: 'Ok.',
+  source: 'llm',
+  alternatives: [results[0]!],
+}
+
+const documentResult: DocumentResult = {
+  filename: 'byggesag.txt',
+  characters: 10,
+  chunks: 1,
+  truncated: false,
+  suggestions: [{ ...results[1]!, hits: 1 }],
+  classification: { ...recommended, code: '02.34.30', action: 'P19', action_title: 'Godkendelser' },
+}
+
 function mountField() {
   const pinia = createPinia()
   setActivePinia(pinia)
@@ -40,12 +64,25 @@ async function search(wrapper: ReturnType<typeof mountField>, text: string) {
   await flushPromises()
 }
 
+function upload(wrapper: ReturnType<typeof mountField>) {
+  wrapper.getComponent(DocumentUpload).vm.$emit('upload', new File(['x'], 'byggesag.txt'))
+  return flushPromises()
+}
+
+function codes(wrapper: ReturnType<typeof mountField>) {
+  return wrapper.findAll('[role="option"] .code').map((code) => code.text())
+}
+
 describe('SuggestField', () => {
   beforeEach(() => {
     // Only fake timers; flushPromises needs the real setImmediate.
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
     vi.mocked(suggest).mockReset()
     vi.mocked(suggest).mockResolvedValue(results)
+    vi.mocked(classifyDocument).mockReset()
+    vi.mocked(classifyDocument).mockResolvedValue(documentResult)
+    vi.mocked(classify).mockReset()
+    vi.mocked(classify).mockResolvedValue(recommended)
   })
 
   afterEach(() => {
@@ -106,16 +143,17 @@ describe('SuggestField', () => {
 
     expect(useClassificationStore().selected).toEqual(results[1])
     expect(wrapper.emitted('select')).toEqual([[results[1]]])
-    expect(wrapper.find('[role="listbox"]').exists()).toBe(false)
   })
 
-  it('selects with a click', async () => {
+  it('selects with a click and keeps the list open', async () => {
     const wrapper = mountField()
     await search(wrapper, 'byggetilladelse')
 
     await wrapper.findAll('[role="option"]')[0]?.trigger('click')
 
     expect(useClassificationStore().selected).toEqual(results[0])
+    await wrapper.get('input').trigger('blur')
+    expect(wrapper.findAll('[role="option"]')).toHaveLength(2)
   })
 
   it('previews the highlighted suggestion and clears it when the list closes', async () => {
@@ -131,6 +169,27 @@ describe('SuggestField', () => {
 
     await wrapper.get('input').trigger('keydown', { key: 'Escape' })
     expect(store.previewed).toBeNull()
+  })
+
+  it('marks the clicked row and deselects it when the text changes', async () => {
+    const wrapper = mountField()
+    await search(wrapper, 'byggetilladelse')
+
+    await wrapper.findAll('[role="option"]')[1]?.trigger('click')
+    expect(wrapper.get('.item.selected .code').text()).toBe('02.34.24')
+
+    await wrapper.get('input').setValue('carport')
+    expect(useClassificationStore().selected).toBeNull()
+  })
+
+  it('stops previewing when the mouse leaves the list', async () => {
+    const wrapper = mountField()
+    await search(wrapper, 'byggetilladelse')
+
+    await wrapper.findAll('[role="option"]')[1]?.trigger('mouseenter')
+    await wrapper.get('[role="listbox"]').trigger('mouseleave')
+
+    expect(useClassificationStore().previewed).toBeNull()
   })
 
   it('closes the list with Escape', async () => {
@@ -170,10 +229,75 @@ describe('SuggestField', () => {
     expect(wrapper.text()).toContain('Ingen forslag')
   })
 
-  it('asks for a recommendation with the Foreslå button', async () => {
+  it('asks the LLM 5 s after the last keystroke and updates the list', async () => {
+    const wrapper = mountField()
+    await search(wrapper, 'byg')
+    vi.advanceTimersByTime(4000)
+    await search(wrapper, 'carport')
+    vi.advanceTimersByTime(4699)
+    expect(classify).not.toHaveBeenCalled()
+
+    vi.advanceTimersByTime(1)
+    await wrapper.vm.$nextTick()
+    expect(classify).toHaveBeenCalledExactlyOnceWith('carport', expect.any(AbortSignal))
+    expect(wrapper.findAll('[role="option"]')).toHaveLength(2) // search results stay meanwhile
+    await flushPromises()
+
+    const options = wrapper.findAll('[role="option"]')
+    expect(options.map((o) => o.get('.code').text())).toEqual(['02.34.00', '02.34.02'])
+    expect(wrapper.get('.action').text()).toBe('Handlingsfacet: G01 Generelle sager')
+  })
+
+  it('shows no handlingsfacet when the LLM gave none', async () => {
+    vi.mocked(classify).mockResolvedValue({ ...recommended, action: null, action_title: null })
+    const wrapper = mountField()
+    await search(wrapper, 'carport')
+    vi.advanceTimersByTime(5000)
+    await flushPromises()
+
+    expect(wrapper.findAll('[role="option"]')).toHaveLength(2)
+    expect(wrapper.find('.action').exists()).toBe(false)
+  })
+
+  it('keeps the same emne highlighted when the LLM reorders the list', async () => {
+    const wrapper = mountField()
+    await search(wrapper, 'carport')
+    await wrapper.findAll('[role="option"]')[0]?.trigger('mouseenter')
+
+    vi.advanceTimersByTime(5000)
+    await flushPromises()
+
+    expect(wrapper.get('[aria-selected="true"] .code').text()).toBe('02.34.02')
+    expect(wrapper.get('input').attributes('aria-activedescendant')).toMatch(/-1$/)
+  })
+
+  it('keeps the search results when the LLM request fails', async () => {
+    vi.mocked(classify).mockRejectedValue(new Error('Serverfejl (500)'))
+    const wrapper = mountField()
+    await search(wrapper, 'carport')
+
+    vi.advanceTimersByTime(5000)
+    await flushPromises()
+
+    expect(wrapper.findAll('[role="option"]')).toHaveLength(2)
+    expect(wrapper.get('[role="alert"]').text()).toBe('Serverfejl (500)')
+  })
+
+  it('does not ask the LLM again after the Søg button', async () => {
+    const wrapper = mountField()
+    await search(wrapper, 'carport')
+    await wrapper.get('button').trigger('click')
+
+    vi.advanceTimersByTime(5000)
+    await flushPromises()
+
+    expect(classify).toHaveBeenCalledTimes(1)
+  })
+
+  it('asks for a recommendation with the Søg button', async () => {
     const wrapper = mountField()
     const button = wrapper.get('button')
-    expect(button.text()).toBe('Foreslå')
+    expect(button.text()).toBe('Søg')
     expect(button.attributes('disabled')).toBeDefined()
 
     await wrapper.get('input').setValue('  carport  ')
@@ -201,5 +325,56 @@ describe('SuggestField', () => {
     await wrapper.get('input').trigger('input')
 
     expect(recommendation.error).toBeNull()
+  })
+
+  it('marks an unsure recommendation', async () => {
+    vi.mocked(classify).mockResolvedValue({ ...recommended, confidence: 'low' })
+    const wrapper = mountField()
+    await search(wrapper, 'carport')
+    vi.advanceTimersByTime(5000)
+    await flushPromises()
+
+    const options = wrapper.findAll('[role="option"]')
+    expect(options.map((o) => o.classes('low'))).toEqual([true, false])
+  })
+
+  it('replaces the text and its suggestions with an uploaded document', async () => {
+    const wrapper = mountField()
+    await search(wrapper, 'carport')
+
+    await upload(wrapper)
+
+    expect(wrapper.get<HTMLInputElement>('[role="combobox"]').element.value).toBe('')
+    expect(codes(wrapper)).toEqual(['02.34.30'])
+    expect(wrapper.get('.action').text()).toBe('Handlingsfacet: P19 Godkendelser')
+    expect(wrapper.text()).toContain('Dokument: byggesag.txt')
+
+    vi.advanceTimersByTime(5000) // the text's LLM call was cancelled
+    expect(classify).not.toHaveBeenCalled()
+  })
+
+  it('replaces the document with new text', async () => {
+    const wrapper = mountField()
+    await upload(wrapper)
+
+    await search(wrapper, 'carport')
+
+    expect(codes(wrapper)).toEqual(['02.34.02', '02.34.24'])
+    expect(wrapper.find('.action').exists()).toBe(false)
+    expect(wrapper.text()).not.toContain('byggesag.txt')
+  })
+
+  it('shows that the document is being read, and an error from it', async () => {
+    let fail!: (error: Error) => void
+    vi.mocked(classifyDocument).mockReturnValue(new Promise((_, reject) => (fail = reject)))
+    const wrapper = mountField()
+
+    await upload(wrapper)
+    expect(wrapper.get('[role="status"]').text()).toBe('Læser dokumentet…')
+
+    fail(new Error('Filen kunne ikke læses.'))
+    await flushPromises()
+    expect(wrapper.get('[role="alert"]').text()).toBe('Filen kunne ikke læses.')
+    expect(wrapper.text()).not.toContain('Ingen forslag')
   })
 })

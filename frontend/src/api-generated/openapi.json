@@ -216,6 +216,16 @@
             "type": "string",
             "title": "Code"
           },
+          "main_group": {
+            "type": "string",
+            "title": "Main Group",
+            "description": "Hovedgruppe title, e.g. \"Byggeri\"."
+          },
+          "group": {
+            "type": "string",
+            "title": "Group",
+            "description": "Gruppe title."
+          },
           "title": {
             "type": "string",
             "title": "Title"
@@ -231,6 +241,18 @@
             ],
             "title": "Action",
             "description": "Handlingsfacet code, e.g. \"G01\"."
+          },
+          "action_title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Action Title",
+            "description": "Handlingsfacet title, e.g. \"Generelle sager\"; null with action."
           },
           "confidence": {
             "type": "string",
@@ -259,8 +281,11 @@
         "type": "object",
         "required": [
           "code",
+          "main_group",
+          "group",
           "title",
           "action",
+          "action_title",
           "confidence",
           "reason",
           "source"
@@ -295,6 +320,16 @@
             "type": "string",
             "title": "Code"
           },
+          "main_group": {
+            "type": "string",
+            "title": "Main Group",
+            "description": "Hovedgruppe title, e.g. \"Byggeri\"."
+          },
+          "group": {
+            "type": "string",
+            "title": "Group",
+            "description": "Gruppe title."
+          },
           "title": {
             "type": "string",
             "title": "Title"
@@ -310,6 +345,18 @@
             ],
             "title": "Action",
             "description": "Handlingsfacet code, e.g. \"G01\"."
+          },
+          "action_title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Action Title",
+            "description": "Handlingsfacet title, e.g. \"Generelle sager\"; null with action."
           },
           "confidence": {
             "type": "string",
@@ -346,8 +393,11 @@
         "type": "object",
         "required": [
           "code",
+          "main_group",
+          "group",
           "title",
           "action",
+          "action_title",
           "confidence",
           "reason",
           "source",
