@@ -35,9 +35,6 @@ const shown = computed(() => store.previewed ?? store.selected)
       heading="Anbefalet KLE-emne for dokumentet"
       loading-text="Læser dokumentet…"
     />
-    <p v-if="store.selected" class="selected">
-      Valgt: <strong>{{ store.selected.code }}</strong> {{ store.selected.title }}
-    </p>
     <SubjectDetails v-if="shown" :code="shown.code" />
   </main>
 </template>

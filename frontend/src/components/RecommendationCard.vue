@@ -33,18 +33,16 @@ const isLow = computed(() => props.result?.confidence === 'low')
           <strong>{{ result.code }}</strong> {{ result.title }}
           <span v-if="result.action" class="action">Handlingsfacet {{ result.action }}</span>
         </div>
-        <button type="button" @click="classification.select(result)">Vælg</button>
+        <button type="button" @click="classification.select(result)">Info</button>
       </div>
-      <p v-if="result.source !== 'search'" class="reason">{{ result.reason }}</p>
 
       <template v-if="result.alternatives.length">
-        <h3>Alternativer</h3>
         <ul class="alternatives">
           <li v-for="alt in result.alternatives" :key="alt.code">
             <span
               ><strong>{{ alt.code }}</strong> {{ alt.title }}</span
             >
-            <button type="button" @click="classification.select(alt)">Vælg</button>
+            <button type="button" @click="classification.select(alt)">Info</button>
           </li>
         </ul>
       </template>

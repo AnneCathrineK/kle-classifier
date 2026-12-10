@@ -130,7 +130,7 @@ onBeforeUnmount(() => clearTimeout(timer))
         @focus="onFocus"
         @blur="close"
       />
-      <button type="button" :disabled="!canRecommend" @click="recommend">Foreslå</button>
+      <button type="button" :disabled="!canRecommend" @click="recommend">Søg</button>
     </div>
 
     <p v-if="store.loading" class="status" role="status">Søger…</p>
