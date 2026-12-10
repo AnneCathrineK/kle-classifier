@@ -4,8 +4,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { classifyDocument, getSubject } from '../api/classifier'
 import App from '../App.vue'
+import DocumentUpload from '../components/DocumentUpload.vue'
 import { useClassificationStore } from '../stores/classification'
-import { useDocumentStore } from '../stores/document'
 import type { Suggestion } from '../types/kle'
 
 vi.mock('../api/classifier')
@@ -51,9 +51,9 @@ describe('App', () => {
       classification: null,
     })
     const wrapper = mountApp()
-    await useDocumentStore().upload(new File(['x'], 'a.txt'))
+    wrapper.getComponent(DocumentUpload).vm.$emit('upload', new File(['x'], 'a.txt'))
     await flushPromises()
-    const [first, second] = wrapper.findAll('.card .row')
+    const [first, second] = wrapper.findAll('[role="option"]')
     const details = () => wrapper.get('.details').text()
 
     await first!.trigger('mouseenter')
@@ -61,7 +61,6 @@ describe('App', () => {
     expect(details()).toContain('Beskrivelse af 02.34.02')
 
     await first!.trigger('click')
-    await first!.trigger('mouseleave')
     await second!.trigger('mouseenter') // hovering doesn't replace a clicked emne
     await flushPromises()
     expect(details()).toContain('Beskrivelse af 02.34.02')
@@ -78,7 +77,7 @@ describe('App', () => {
     await wrapper.get('h1').trigger('click')
     await flushPromises()
     expect(details()).toContain('Beskrivelse af 02.34.02') // back to the hovered row
-    await first!.trigger('mouseleave')
+    await wrapper.get('[role="listbox"]').trigger('mouseleave')
     expect(wrapper.find('.details').exists()).toBe(false)
   })
 

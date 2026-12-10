@@ -2,9 +2,11 @@
 import { computed, onBeforeUnmount, ref, useId, watch } from 'vue'
 
 import { useClassificationStore } from '../stores/classification'
+import { useDocumentStore } from '../stores/document'
 import { useRecommendationStore } from '../stores/recommendation'
 import type { SuggestionRow } from '../types/kle'
 import ActionLabel from './ActionLabel.vue'
+import DocumentUpload from './DocumentUpload.vue'
 import SuggestionList from './SuggestionList.vue'
 
 const SEARCH_DELAY_MS = 300
@@ -15,6 +17,7 @@ const emit = defineEmits<{ select: [suggestion: SuggestionRow] }>()
 
 const store = useClassificationStore()
 const recommendation = useRecommendationStore()
+const documentStore = useDocumentStore()
 const listId = `suggestions-${useId()}`
 const text = ref('')
 const open = ref(false)
@@ -23,11 +26,11 @@ const activeCode = ref<string | null>(null)
 let searchTimer: ReturnType<typeof setTimeout> | undefined
 let recommendTimer: ReturnType<typeof setTimeout> | undefined
 
-/** The search results, replaced by the LLM's choice and its alternatives once they arrive. */
+// Text and document share one list: starting with one clears the other (onInput, onUpload).
+const result = computed(() => documentStore.result ?? recommendation.result)
+/** The search results, replaced by the recommendation and its alternatives once they arrive. */
 const rows = computed<SuggestionRow[]>(() =>
-  recommendation.result
-    ? [recommendation.result, ...recommendation.result.alternatives]
-    : store.suggestions,
+  result.value ? [result.value, ...result.value.alternatives] : store.suggestions,
 )
 const activeIndex = computed(() => rows.value.findIndex((row) => row.code === activeCode.value))
 
@@ -36,9 +39,7 @@ const showList = computed(() => open.value && rows.value.length > 0)
 const showEmpty = computed(
   () =>
     open.value &&
-    !store.loading &&
-    !store.error &&
-    store.searchedText !== null &&
+    (documentStore.filename !== null || store.searchedText !== null) &&
     rows.value.length === 0,
 )
 
@@ -50,6 +51,7 @@ watch(
 
 function onInput() {
   stopTimers()
+  documentStore.clear()
   recommendation.clear() // the old recommendation was for another text
   activeCode.value = null
   store.select(null) // and so was the selected emne
@@ -62,6 +64,17 @@ function onInput() {
   open.value = true
   searchTimer = setTimeout(() => store.fetchSuggestions(query), SEARCH_DELAY_MS)
   recommendTimer = setTimeout(() => recommendation.recommend(query), RECOMMEND_DELAY_MS)
+}
+
+function onUpload(file: File) {
+  stopTimers()
+  text.value = ''
+  store.clear()
+  store.select(null)
+  recommendation.clear()
+  activeCode.value = null
+  open.value = true
+  documentStore.upload(file)
 }
 
 function onKeydown(event: KeyboardEvent) {
@@ -119,7 +132,7 @@ function recommendNow() {
 }
 
 function onFocus() {
-  open.value = canRecommend.value
+  open.value = canRecommend.value || documentStore.filename !== null
 }
 
 function stopTimers() {
@@ -153,16 +166,20 @@ onBeforeUnmount(stopTimers)
       <button type="button" :disabled="!canRecommend" @click="recommendNow">Søg</button>
     </div>
 
-    <p v-if="store.loading" class="status" role="status">Søger…</p>
+    <DocumentUpload @upload="onUpload" />
+
+    <p v-if="documentStore.loading" class="status" role="status">Læser dokumentet…</p>
+    <p v-else-if="documentStore.error" class="error" role="alert">{{ documentStore.error }}</p>
+    <p v-else-if="store.loading" class="status" role="status">Søger…</p>
     <p v-else-if="store.error && open" class="error" role="alert">{{ store.error }}</p>
     <p v-else-if="showEmpty" class="status">Ingen forslag</p>
 
-    <!-- Above the list: it follows from the text, so it goes for every row. -->
+    <!-- Above the list: it follows from the text or document, so it goes for every row. -->
     <ActionLabel
-      v-if="showList && recommendation.result?.action"
+      v-if="showList && result?.action"
       class="action-line"
-      :code="recommendation.result.action"
-      :title="recommendation.result.action_title"
+      :code="result.action"
+      :title="result.action_title"
     />
 
     <SuggestionList
@@ -176,9 +193,8 @@ onBeforeUnmount(stopTimers)
       @select="choose"
     />
 
-    <!-- Below the list, so the rows don't move while the LLM works. -->
-    <p v-if="recommendation.loading" class="status" role="status">Finder det bedste forslag…</p>
-    <p v-else-if="recommendation.error && !store.error" class="error" role="alert">
+    <!-- Below the list, which keeps showing the search results. -->
+    <p v-if="recommendation.error && !store.error" class="error" role="alert">
       {{ recommendation.error }}
     </p>
   </div>

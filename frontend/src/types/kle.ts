@@ -27,11 +27,15 @@ export type DocumentResult = Schemas['DocumentResponse']
 export type SubjectRef = Pick<Suggestion, 'code' | 'title'>
 
 /** A row in the suggestion list: a search result or the LLM's choice (with its confidence). */
-export type SuggestionRow = Omit<Suggestion, 'score'> & Partial<Pick<Classification, 'confidence'>>
+export type SuggestionRow = Omit<Suggestion, 'score'> & {
+  confidence?: Classification['confidence'] | null
+}
 
-/** What the document's recommendation card shows. */
+/** A document's result in the same form as a Classification, so the list can show either. */
 export interface Recommendation {
   code: string
+  main_group: string
+  group: string
   title: string
   action: string | null
   action_title: string | null

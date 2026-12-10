@@ -2,10 +2,11 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { classify, suggest } from '../../api/classifier'
+import { classify, classifyDocument, suggest } from '../../api/classifier'
 import { useClassificationStore } from '../../stores/classification'
 import { useRecommendationStore } from '../../stores/recommendation'
-import type { Classification, Suggestion } from '../../types/kle'
+import type { Classification, DocumentResult, Suggestion } from '../../types/kle'
+import DocumentUpload from '../DocumentUpload.vue'
 import SuggestField from '../SuggestField.vue'
 
 vi.mock('../../api/classifier')
@@ -41,6 +42,15 @@ const recommended: Classification = {
   alternatives: [results[0]!],
 }
 
+const documentResult: DocumentResult = {
+  filename: 'byggesag.txt',
+  characters: 10,
+  chunks: 1,
+  truncated: false,
+  suggestions: [{ ...results[1]!, hits: 1 }],
+  classification: { ...recommended, code: '02.34.30', action: 'P19', action_title: 'Godkendelser' },
+}
+
 function mountField() {
   const pinia = createPinia()
   setActivePinia(pinia)
@@ -54,12 +64,23 @@ async function search(wrapper: ReturnType<typeof mountField>, text: string) {
   await flushPromises()
 }
 
+function upload(wrapper: ReturnType<typeof mountField>) {
+  wrapper.getComponent(DocumentUpload).vm.$emit('upload', new File(['x'], 'byggesag.txt'))
+  return flushPromises()
+}
+
+function codes(wrapper: ReturnType<typeof mountField>) {
+  return wrapper.findAll('[role="option"] .code').map((code) => code.text())
+}
+
 describe('SuggestField', () => {
   beforeEach(() => {
     // Only fake timers; flushPromises needs the real setImmediate.
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
     vi.mocked(suggest).mockReset()
     vi.mocked(suggest).mockResolvedValue(results)
+    vi.mocked(classifyDocument).mockReset()
+    vi.mocked(classifyDocument).mockResolvedValue(documentResult)
     vi.mocked(classify).mockReset()
     vi.mocked(classify).mockResolvedValue(recommended)
   })
@@ -304,5 +325,56 @@ describe('SuggestField', () => {
     await wrapper.get('input').trigger('input')
 
     expect(recommendation.error).toBeNull()
+  })
+
+  it('marks an unsure recommendation', async () => {
+    vi.mocked(classify).mockResolvedValue({ ...recommended, confidence: 'low' })
+    const wrapper = mountField()
+    await search(wrapper, 'carport')
+    vi.advanceTimersByTime(5000)
+    await flushPromises()
+
+    const options = wrapper.findAll('[role="option"]')
+    expect(options.map((o) => o.classes('low'))).toEqual([true, false])
+  })
+
+  it('replaces the text and its suggestions with an uploaded document', async () => {
+    const wrapper = mountField()
+    await search(wrapper, 'carport')
+
+    await upload(wrapper)
+
+    expect(wrapper.get<HTMLInputElement>('[role="combobox"]').element.value).toBe('')
+    expect(codes(wrapper)).toEqual(['02.34.30'])
+    expect(wrapper.get('.action').text()).toBe('Handlingsfacet: P19 Godkendelser')
+    expect(wrapper.text()).toContain('Dokument: byggesag.txt')
+
+    vi.advanceTimersByTime(5000) // the text's LLM call was cancelled
+    expect(classify).not.toHaveBeenCalled()
+  })
+
+  it('replaces the document with new text', async () => {
+    const wrapper = mountField()
+    await upload(wrapper)
+
+    await search(wrapper, 'carport')
+
+    expect(codes(wrapper)).toEqual(['02.34.02', '02.34.24'])
+    expect(wrapper.find('.action').exists()).toBe(false)
+    expect(wrapper.text()).not.toContain('byggesag.txt')
+  })
+
+  it('shows that the document is being read, and an error from it', async () => {
+    let fail!: (error: Error) => void
+    vi.mocked(classifyDocument).mockReturnValue(new Promise((_, reject) => (fail = reject)))
+    const wrapper = mountField()
+
+    await upload(wrapper)
+    expect(wrapper.get('[role="status"]').text()).toBe('Læser dokumentet…')
+
+    fail(new Error('Filen kunne ikke læses.'))
+    await flushPromises()
+    expect(wrapper.get('[role="alert"]').text()).toBe('Filen kunne ikke læses.')
+    expect(wrapper.text()).not.toContain('Ingen forslag')
   })
 })
