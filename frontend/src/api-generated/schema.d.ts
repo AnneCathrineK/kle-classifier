@@ -211,16 +211,6 @@ export interface components {
             alternatives: components["schemas"]["SuggestionOut"][];
         };
         /**
-         * CrumbOut
-         * @description One level of a breadcrumb.
-         */
-        CrumbOut: {
-            /** Code */
-            code: string;
-            /** Title */
-            title: string;
-        };
-        /**
          * DocumentResponse
          * @description Top emner for an uploaded document.
          */
@@ -292,6 +282,16 @@ export interface components {
             detail?: components["schemas"]["ValidationError"][];
         };
         /**
+         * HierarchyLevelOut
+         * @description One level of the hierarchy.
+         */
+        HierarchyLevelOut: {
+            /** Code */
+            code: string;
+            /** Title */
+            title: string;
+        };
+        /**
          * SubjectOut
          * @description One KLE code (any level) with its place in the hierarchy.
          */
@@ -301,10 +301,10 @@ export interface components {
             /** Title */
             title: string;
             /**
-             * Breadcrumb
+             * Hierarchy
              * @description Hovedgruppe first, the code itself last.
              */
-            breadcrumb: components["schemas"]["CrumbOut"][];
+            hierarchy: components["schemas"]["HierarchyLevelOut"][];
             /**
              * Description
              * @description KL's guidance; plain text with line breaks, may be empty.

@@ -28,7 +28,7 @@ describe('App', () => {
     vi.mocked(getSubject).mockImplementation(async (code) => ({
       code,
       title: `Titel ${code}`,
-      breadcrumb: [{ code, title: `Titel ${code}` }],
+      hierarchy: [{ code, title: `Titel ${code}` }],
       description: `Beskrivelse af ${code}`,
     }))
   })

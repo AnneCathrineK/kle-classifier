@@ -24,8 +24,8 @@ const activeCode = ref<string | null>(null)
 let searchTimer: ReturnType<typeof setTimeout> | undefined
 let recommendTimer: ReturnType<typeof setTimeout> | undefined
 
-// Text and document share one list: starting with one clears the other (onInput, onUpload).
 const result = computed(() => documentStore.result ?? recommendation.result)
+
 /** The search results, replaced by the recommendation and its alternatives once they arrive. */
 const rows = computed<SuggestionRow[]>(() =>
   result.value ? [result.value, ...result.value.alternatives] : store.suggestions,
@@ -50,9 +50,9 @@ watch(
 function onInput() {
   stopTimers()
   documentStore.clear()
-  recommendation.clear() // the old recommendation was for another text
+  recommendation.clear()
   activeCode.value = null
-  store.select(null) // and so was the selected emne
+  store.select(null)
   const query = text.value.trim()
   if (query.length < MIN_CHARS) {
     store.clear()
@@ -170,7 +170,6 @@ onBeforeUnmount(stopTimers)
     <p v-else-if="store.error && open" class="error" role="alert">{{ store.error }}</p>
     <p v-else-if="showEmpty" class="status">Ingen forslag</p>
 
-    <!-- Above the list: it follows from the text or document, so it goes for every row. -->
     <ActionLabel
       v-if="showList && result?.action"
       class="action-line"

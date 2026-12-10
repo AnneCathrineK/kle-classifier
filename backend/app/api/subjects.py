@@ -7,8 +7,8 @@ from app.api.schemas import ResponseModel
 router = APIRouter(prefix="/api", tags=["subjects"])
 
 
-class CrumbOut(ResponseModel):
-    """One level of a breadcrumb."""
+class HierarchyLevelOut(ResponseModel):
+    """One level of the hierarchy."""
 
     code: str
     title: str
@@ -19,7 +19,7 @@ class SubjectOut(ResponseModel):
 
     code: str
     title: str
-    breadcrumb: list[CrumbOut] = Field(
+    hierarchy: list[HierarchyLevelOut] = Field(
         description="Hovedgruppe first, the code itself last."
     )
     description: str = Field(

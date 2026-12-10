@@ -31,10 +31,8 @@ export function toRecommendation(result: DocumentResult): Recommendation | null 
 
 /** Recommendation for an uploaded document. */
 export const useDocumentStore = defineStore('document', () => {
-  /** The uploaded file; null when the user is working with text instead. */
   const filename = ref<string | null>(null)
   const result = ref<Recommendation | null>(null)
-  /** True if the document was too long and only its start was read. */
   const truncated = ref(false)
   const loading = ref(false)
   const error = ref<string | null>(null)

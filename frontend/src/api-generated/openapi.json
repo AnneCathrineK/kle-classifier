@@ -406,25 +406,6 @@
         "title": "ClassifyResponse",
         "description": "The recommended emne for a text, with the other candidates."
       },
-      "CrumbOut": {
-        "properties": {
-          "code": {
-            "type": "string",
-            "title": "Code"
-          },
-          "title": {
-            "type": "string",
-            "title": "Title"
-          }
-        },
-        "type": "object",
-        "required": [
-          "code",
-          "title"
-        ],
-        "title": "CrumbOut",
-        "description": "One level of a breadcrumb."
-      },
       "DocumentResponse": {
         "properties": {
           "filename": {
@@ -536,6 +517,25 @@
         "type": "object",
         "title": "HTTPValidationError"
       },
+      "HierarchyLevelOut": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "title"
+        ],
+        "title": "HierarchyLevelOut",
+        "description": "One level of the hierarchy."
+      },
       "SubjectOut": {
         "properties": {
           "code": {
@@ -546,12 +546,12 @@
             "type": "string",
             "title": "Title"
           },
-          "breadcrumb": {
+          "hierarchy": {
             "items": {
-              "$ref": "#/components/schemas/CrumbOut"
+              "$ref": "#/components/schemas/HierarchyLevelOut"
             },
             "type": "array",
-            "title": "Breadcrumb",
+            "title": "Hierarchy",
             "description": "Hovedgruppe first, the code itself last."
           },
           "description": {
@@ -564,7 +564,7 @@
         "required": [
           "code",
           "title",
-          "breadcrumb",
+          "hierarchy",
           "description"
         ],
         "title": "SubjectOut",

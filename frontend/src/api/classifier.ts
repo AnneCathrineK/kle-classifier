@@ -35,7 +35,7 @@ export async function classifyDocument(file: File, signal?: AbortSignal): Promis
   return request<DocumentResult>('/api/classify-document', { method: 'POST', body, signal })
 }
 
-/** Breadcrumb and description for one KLE code. Throws Error with a readable message. */
+/** Hierarchy and description for one KLE code. Throws Error with a readable message. */
 export async function getSubject(code: string, signal?: AbortSignal): Promise<SubjectDetail> {
   return request<SubjectDetail>(`/api/subjects/${encodeURIComponent(code)}`, { signal })
 }
@@ -56,12 +56,9 @@ async function request<T>(url: string, init: RequestInit): Promise<T> {
 }
 
 async function errorMessage(response: Response): Promise<string> {
-  // FastAPI errors look like {"detail": "..."}; use that text when there is one.
   try {
     const body = await response.json()
     if (typeof body?.detail === 'string') return body.detail
-  } catch {
-    // not JSON
-  }
+  } catch {}
   return `Serverfejl (${response.status})`
 }

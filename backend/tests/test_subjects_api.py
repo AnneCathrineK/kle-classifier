@@ -1,13 +1,13 @@
-from app.kle.catalog import Crumb
+from app.kle.catalog import HierarchyLevel
 
 
-def test_catalog_builds_breadcrumb_from_parents(catalog):
+def test_catalog_builds_hierarchy_from_parents(catalog):
     detail = catalog.get("02.34.02")
 
-    assert detail.breadcrumb == [
-        Crumb("02", "Byggeri"),
-        Crumb("02.34", "Byggesagsbehandling"),
-        Crumb("02.34.02", "Byggetilladelse"),
+    assert detail.hierarchy == [
+        HierarchyLevel("02", "Byggeri"),
+        HierarchyLevel("02.34", "Byggesagsbehandling"),
+        HierarchyLevel("02.34.02", "Byggetilladelse"),
     ]
     assert detail.description == "Emnet dækker sager om byggetilladelse."
 
@@ -23,7 +23,7 @@ def test_get_subject(client):
     assert response.json() == {
         "code": "02.34.02",
         "title": "Byggetilladelse",
-        "breadcrumb": [
+        "hierarchy": [
             {"code": "02", "title": "Byggeri"},
             {"code": "02.34", "title": "Byggesagsbehandling"},
             {"code": "02.34.02", "title": "Byggetilladelse"},
@@ -32,10 +32,10 @@ def test_get_subject(client):
     }
 
 
-def test_get_group_has_shorter_breadcrumb(client):
+def test_get_group_has_shorter_hierarchy(client):
     response = client.get("/api/subjects/02.34")
 
-    assert [c["code"] for c in response.json()["breadcrumb"]] == ["02", "02.34"]
+    assert [c["code"] for c in response.json()["hierarchy"]] == ["02", "02.34"]
 
 
 def test_subject_without_description(client):

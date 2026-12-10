@@ -52,7 +52,6 @@ async def lifespan(app: FastAPI):
                 EMNEPLAN_FILE.name,
             )
         app.state.retriever = Retriever.from_index(INDEX_DIR)
-        # The model's first call is slow (~1 s); pay that here, not on the first request.
         app.state.retriever.search("opvarmning", k=1)
     else:
         logger.warning(

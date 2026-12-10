@@ -9,8 +9,7 @@ from pathlib import Path
 
 from app.kle.models import FacetKeyword, Handlingsfacet, KleEntry, Level
 
-# Titles and keywords carry editorial notes in square brackets, e.g. "Byggetilladelse [=Emne]",
-# "Jobrotation [udgår 2027]", "Dagpenge [jobcenter-fagsystemsag]". We drop them all.
+# Editorial notes in square brackets, e.g. [=Emne], [udgår 2027], [jobcenter-fagsystemsag], are all dropped.
 # The closing bracket is optional because the source data has an "[=Emne" typo.
 _TAG = re.compile(r"\s*\[[^\]]*\]?")
 
