@@ -1,0 +1,643 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "FastAPI",
+    "version": "0.1.0"
+  },
+  "paths": {
+    "/api/classify": {
+      "post": {
+        "tags": [
+          "classify"
+        ],
+        "summary": "Classify",
+        "operationId": "classify_api_classify_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClassifyRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClassifyResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/classify-document": {
+      "post": {
+        "tags": [
+          "documents"
+        ],
+        "summary": "Classify Document",
+        "operationId": "classify_document_api_classify_document_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_classify_document_api_classify_document_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/suggest": {
+      "post": {
+        "tags": [
+          "suggest"
+        ],
+        "summary": "Suggest",
+        "operationId": "suggest_api_suggest_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SuggestRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuggestResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/subjects/{code}": {
+      "get": {
+        "tags": [
+          "subjects"
+        ],
+        "summary": "Subject",
+        "operationId": "subject_api_subjects__code__get",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Code"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubjectOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/health": {
+      "get": {
+        "summary": "Health",
+        "operationId": "health_api_health_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Body_classify_document_api_classify_document_post": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "contentMediaType": "application/octet-stream",
+            "title": "File"
+          },
+          "k": {
+            "type": "integer",
+            "maximum": 20.0,
+            "minimum": 1.0,
+            "title": "K",
+            "default": 5
+          }
+        },
+        "type": "object",
+        "required": [
+          "file"
+        ],
+        "title": "Body_classify_document_api_classify_document_post"
+      },
+      "ClassificationOut": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "action": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Action",
+            "description": "Handlingsfacet code, e.g. \"G01\"."
+          },
+          "confidence": {
+            "type": "string",
+            "enum": [
+              "high",
+              "medium",
+              "low"
+            ],
+            "title": "Confidence"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason",
+            "description": "Short explanation in Danish."
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "llm",
+              "search"
+            ],
+            "title": "Source",
+            "description": "\"search\": the LLM gave no answer; this is the top search result."
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "title",
+          "action",
+          "confidence",
+          "reason",
+          "source"
+        ],
+        "title": "ClassificationOut",
+        "description": "The chosen emne and handlingsfacet, by the LLM or (fallback) the search."
+      },
+      "ClassifyRequest": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Text"
+          },
+          "k": {
+            "type": "integer",
+            "maximum": 20.0,
+            "minimum": 1.0,
+            "title": "K",
+            "default": 5
+          }
+        },
+        "type": "object",
+        "required": [
+          "text"
+        ],
+        "title": "ClassifyRequest"
+      },
+      "ClassifyResponse": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "action": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Action",
+            "description": "Handlingsfacet code, e.g. \"G01\"."
+          },
+          "confidence": {
+            "type": "string",
+            "enum": [
+              "high",
+              "medium",
+              "low"
+            ],
+            "title": "Confidence"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason",
+            "description": "Short explanation in Danish."
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "llm",
+              "search"
+            ],
+            "title": "Source",
+            "description": "\"search\": the LLM gave no answer; this is the top search result."
+          },
+          "alternatives": {
+            "items": {
+              "$ref": "#/components/schemas/SuggestionOut"
+            },
+            "type": "array",
+            "title": "Alternatives",
+            "description": "The other search results, best first."
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "title",
+          "action",
+          "confidence",
+          "reason",
+          "source",
+          "alternatives"
+        ],
+        "title": "ClassifyResponse",
+        "description": "The recommended emne for a text, with the other candidates."
+      },
+      "CrumbOut": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "title"
+        ],
+        "title": "CrumbOut",
+        "description": "One level of a breadcrumb."
+      },
+      "DocumentResponse": {
+        "properties": {
+          "filename": {
+            "type": "string",
+            "title": "Filename"
+          },
+          "characters": {
+            "type": "integer",
+            "title": "Characters",
+            "description": "Length of the extracted text."
+          },
+          "chunks": {
+            "type": "integer",
+            "title": "Chunks",
+            "description": "Number of chunks the text was searched in."
+          },
+          "truncated": {
+            "type": "boolean",
+            "title": "Truncated",
+            "description": "True if only the start of the document was used."
+          },
+          "suggestions": {
+            "items": {
+              "$ref": "#/components/schemas/DocumentSuggestionOut"
+            },
+            "type": "array",
+            "title": "Suggestions",
+            "description": "Search ranking, best first."
+          },
+          "classification": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ClassificationOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The LLM's choice (its alternatives are `suggestions`); null when the LLM step is off."
+          }
+        },
+        "type": "object",
+        "required": [
+          "filename",
+          "characters",
+          "chunks",
+          "truncated",
+          "suggestions",
+          "classification"
+        ],
+        "title": "DocumentResponse",
+        "description": "Top emner for an uploaded document."
+      },
+      "DocumentSuggestionOut": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code",
+            "description": "Emne code, e.g. \"02.34.02\"."
+          },
+          "main_group": {
+            "type": "string",
+            "title": "Main Group",
+            "description": "Hovedgruppe title, e.g. \"Byggeri\"."
+          },
+          "group": {
+            "type": "string",
+            "title": "Group",
+            "description": "Gruppe title."
+          },
+          "title": {
+            "type": "string",
+            "title": "Title",
+            "description": "Emne title, e.g. \"Byggetilladelse\"."
+          },
+          "score": {
+            "type": "number",
+            "title": "Score",
+            "description": "Cosine similarity; higher is better."
+          },
+          "hits": {
+            "type": "integer",
+            "title": "Hits",
+            "description": "Chunks of the document in which this emne was a top result."
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "main_group",
+          "group",
+          "title",
+          "score",
+          "hits"
+        ],
+        "title": "DocumentSuggestionOut",
+        "description": "A search result for a document, with how often it was found."
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "SubjectOut": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "breadcrumb": {
+            "items": {
+              "$ref": "#/components/schemas/CrumbOut"
+            },
+            "type": "array",
+            "title": "Breadcrumb",
+            "description": "Hovedgruppe first, the code itself last."
+          },
+          "description": {
+            "type": "string",
+            "title": "Description",
+            "description": "KL's guidance; plain text with line breaks, may be empty."
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "title",
+          "breadcrumb",
+          "description"
+        ],
+        "title": "SubjectOut",
+        "description": "One KLE code (any level) with its place in the hierarchy."
+      },
+      "SuggestRequest": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Text"
+          },
+          "k": {
+            "type": "integer",
+            "maximum": 20.0,
+            "minimum": 1.0,
+            "title": "K",
+            "default": 5
+          }
+        },
+        "type": "object",
+        "required": [
+          "text"
+        ],
+        "title": "SuggestRequest"
+      },
+      "SuggestResponse": {
+        "properties": {
+          "suggestions": {
+            "items": {
+              "$ref": "#/components/schemas/SuggestionOut"
+            },
+            "type": "array",
+            "title": "Suggestions",
+            "description": "Best first."
+          }
+        },
+        "type": "object",
+        "required": [
+          "suggestions"
+        ],
+        "title": "SuggestResponse",
+        "description": "The k best emner for a text."
+      },
+      "SuggestionOut": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code",
+            "description": "Emne code, e.g. \"02.34.02\"."
+          },
+          "main_group": {
+            "type": "string",
+            "title": "Main Group",
+            "description": "Hovedgruppe title, e.g. \"Byggeri\"."
+          },
+          "group": {
+            "type": "string",
+            "title": "Group",
+            "description": "Gruppe title."
+          },
+          "title": {
+            "type": "string",
+            "title": "Title",
+            "description": "Emne title, e.g. \"Byggetilladelse\"."
+          },
+          "score": {
+            "type": "number",
+            "title": "Score",
+            "description": "Cosine similarity; higher is better."
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "main_group",
+          "group",
+          "title",
+          "score"
+        ],
+        "title": "SuggestionOut",
+        "description": "One search result: an emne with its hovedgruppe and gruppe titles."
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      }
+    }
+  }
+}

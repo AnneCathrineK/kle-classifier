@@ -21,6 +21,14 @@ jobs:
       - run: npm ci
       - name: Lint
         run: npx oxlint . && npx eslint . && npx prettier --check src/
+      - name: Generated API types match the committed spec
+        # The spec itself is checked against the backend in the backend job.
+        run: |
+          npx openapi-typescript src/api-generated/openapi.json -o "$RUNNER_TEMP/schema.d.ts"
+          diff -u src/api-generated/schema.d.ts "$RUNNER_TEMP/schema.d.ts" || {
+            echo "::error::src/api-generated/schema.d.ts is out of date. Run 'npm run generate-api' in frontend/ and commit the result."
+            exit 1
+          }
       - name: Type-check
         run: npm run type-check
       - name: Test
@@ -47,3 +55,10 @@ jobs:
         run: ruff check . && ruff format --check .
       - name: Test
         run: pytest
+      - name: Frontend's API spec matches the backend
+        run: |
+          python -m scripts.export_openapi "$RUNNER_TEMP/openapi.json"
+          diff -u ../frontend/src/api-generated/openapi.json "$RUNNER_TEMP/openapi.json" || {
+            echo "::error::frontend/src/api-generated/openapi.json is out of date. Run 'npm run generate-api' in frontend/ and commit the result."
+            exit 1
+          }

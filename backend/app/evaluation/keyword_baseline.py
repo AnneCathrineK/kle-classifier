@@ -7,9 +7,9 @@ Needs data/kle_emneplan.jsonl (run `python -m scripts.build_kle` first).
 import json
 import re
 from functools import cache
-from pathlib import Path
 
-EMNEPLAN = Path(__file__).resolve().parents[2] / "data" / "kle_emneplan.jsonl"
+from app.core.config import EMNEPLAN_FILE
+
 _WORD = re.compile(r"\w{3,}")
 
 
@@ -25,7 +25,7 @@ def suggest(text: str, k: int) -> list[str]:
 def _index() -> list[tuple[str, frozenset[str]]]:
     """(code, words in title + keywords) for every emne, loaded once."""
     index = []
-    with EMNEPLAN.open(encoding="utf-8") as f:
+    with EMNEPLAN_FILE.open(encoding="utf-8") as f:
         for line in f:
             entry = json.loads(line)
             if entry["level"] == "emne":

@@ -4,6 +4,7 @@ from fastapi import APIRouter
 from pydantic import BaseModel, Field, StringConstraints
 
 from app.api.deps import RetrieverDep
+from app.api.schemas import ResponseModel, SuggestionOut
 
 router = APIRouter(prefix="/api", tags=["suggest"])
 
@@ -13,19 +14,13 @@ class SuggestRequest(BaseModel):
     k: int = Field(default=5, ge=1, le=20)
 
 
-class SuggestionOut(BaseModel):
-    code: str
-    main_group: str
-    group: str
-    title: str
-    score: float
+class SuggestResponse(ResponseModel):
+    """The k best emner for a text."""
 
-
-class SuggestResponse(BaseModel):
-    suggestions: list[SuggestionOut]
+    suggestions: list[SuggestionOut] = Field(description="Best first.")
 
 
 @router.post("/suggest")
 def suggest(body: SuggestRequest, retriever: RetrieverDep) -> SuggestResponse:
     results = retriever.search(body.text, body.k)
-    return SuggestResponse(suggestions=[SuggestionOut(**vars(s)) for s in results])
+    return SuggestResponse(suggestions=results)

@@ -5,7 +5,7 @@ request; only the user prompt (the text and its candidates) changes.
 """
 
 from app.kle.models import Handlingsfacet
-from app.retrieval import Suggestion
+from app.services.retrieval import Suggestion
 
 SYSTEM_TEMPLATE = """\
 You classify Danish municipal case texts with KLE, the classification used by Danish \

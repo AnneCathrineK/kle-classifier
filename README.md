@@ -87,9 +87,12 @@ Only the first 20,000 characters are used (`truncated: true` says so). Scanned P
 Put a labelled evaluation set in `backend/data/eval_set.csv` (not committed) with the columns `text,code,action`, see `backend/tests/fixtures/eval_set_sample.csv`. Then, from `backend/`:
 
 ```sh
-python -m scripts.evaluate --suggester app.retrieval:suggest           # embedding search
-python -m scripts.evaluate --suggester app.kle.keyword_baseline:suggest  # simple baseline
+python -m scripts.evaluate --suggester app.evaluation.search:suggest           # embedding search
+python -m scripts.evaluate --suggester app.evaluation.keyword_baseline:suggest  # simple baseline
+python -m scripts.evaluate --suggester app.evaluation.classify:suggest          # search + LLM choice
 ```
+
+The last one needs `LLM_ENABLED=true` and makes one LLM call per example (billed to your Hugging Face credits); its top-1 accuracy is the LLM's.
 
 ## Frontend
 

@@ -1,12 +1,12 @@
-from typing import Annotated, Literal
+from typing import Annotated
 
 from fastapi import APIRouter, File, Form, HTTPException, UploadFile
-from pydantic import BaseModel
+from pydantic import Field
 
 from app.api.deps import ActionsDep, LLMDep, LLMSettingsDep, RetrieverDep
-from app.api.suggest import SuggestionOut
-from app.documents import UnreadableFile, UnsupportedFile, extract_text
-from app.documents import classify_document as run_classify_document
+from app.api.schemas import ClassificationOut, ResponseModel, SuggestionOut
+from app.services.documents import UnreadableFile, UnsupportedFile, extract_text
+from app.services.documents import classify_document as run_classify_document
 
 router = APIRouter(prefix="/api", tags=["documents"])
 
@@ -14,27 +14,29 @@ MAX_BYTES = 10 * 1024 * 1024
 
 
 class DocumentSuggestionOut(SuggestionOut):
-    hits: int  # chunks of the document in which this emne was a top result
+    """A search result for a document, with how often it was found."""
+
+    hits: int = Field(
+        description="Chunks of the document in which this emne was a top result."
+    )
 
 
-class DocumentClassificationOut(BaseModel):
-    """The LLM's choice for the document; alternatives are in `suggestions`."""
+class DocumentResponse(ResponseModel):
+    """Top emner for an uploaded document."""
 
-    code: str
-    title: str
-    action: str | None
-    confidence: Literal["high", "medium", "low"]
-    reason: str
-    source: Literal["llm", "search"]  # "search": the LLM gave no answer
-
-
-class DocumentResponse(BaseModel):
     filename: str
-    characters: int
-    chunks: int
-    truncated: bool  # true if only the start of the document was used
-    suggestions: list[DocumentSuggestionOut]  # search ranking, best first
-    classification: DocumentClassificationOut | None  # null when the LLM step is off
+    characters: int = Field(description="Length of the extracted text.")
+    chunks: int = Field(description="Number of chunks the text was searched in.")
+    truncated: bool = Field(
+        description="True if only the start of the document was used."
+    )
+    suggestions: list[DocumentSuggestionOut] = Field(
+        description="Search ranking, best first."
+    )
+    classification: ClassificationOut | None = Field(
+        description="The LLM's choice (its alternatives are `suggestions`); "
+        "null when the LLM step is off."
+    )
 
 
 @router.post("/classify-document")
@@ -72,16 +74,11 @@ def classify_document(
         timeout=settings.timeout,
         llm_candidates=settings.candidates,
     )
-    choice = result.classification
     return DocumentResponse(
         filename=filename,
         characters=result.characters,
         chunks=result.chunks,
         truncated=result.truncated,
-        suggestions=[DocumentSuggestionOut(**vars(s)) for s in result.suggestions],
-        classification=DocumentClassificationOut(
-            **choice.model_dump(exclude={"alternatives"})
-        )
-        if choice
-        else None,
+        suggestions=result.suggestions,
+        classification=result.classification,
     )

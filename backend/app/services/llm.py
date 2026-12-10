@@ -7,25 +7,7 @@ Credentials come from HF_TOKEN or an `hf auth login` token, never from code.
 import re
 from typing import Protocol
 
-from pydantic_settings import BaseSettings, SettingsConfigDict
-
-
-class LLMSettings(BaseSettings):
-    """Read from the LLM_* variables (environment or .env), e.g. LLM_ENABLED, LLM_MODEL."""
-
-    model_config = SettingsConfigDict(
-        env_prefix="LLM_", env_file=".env", extra="ignore"
-    )
-
-    enabled: bool = False
-    # Best Danish score among small models on Inference Providers (EuroEval, 2026-04);
-    # a mixture of experts with 4B active parameters, so it answers quickly.
-    model: str = "google/gemma-4-26B-A4B-it"
-    provider: str = "auto"  # or a specific one, e.g. "deepinfra"
-    timeout: float = 10.0  # seconds before /api/classify falls back to search
-    # Search results the LLM chooses among. Measured on data/eval_set.csv (2026-12-09):
-    # 5 → 10/20 correct, 15 → 13/20, 30 → 15/20, at about the same speed.
-    candidates: int = 30
+from app.core.config import LLMSettings
 
 
 class LLMError(Exception):

@@ -4,7 +4,7 @@ import pandas as pd
 import pytest
 
 from app.kle.subject_index import INFO_FILE
-from app.retrieval import Retriever, Suggestion
+from app.services.retrieval import Retriever, Suggestion
 from tests.fakes import fake_embed
 
 
